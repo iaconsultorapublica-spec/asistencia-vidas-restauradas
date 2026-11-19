@@ -1,0 +1,8 @@
+{
+  "name": "asistencia-ministerio-servicio",
+  "version": "1.0.0",
+  "description": "App Movil de Control de Asistencia para el Ministerio de Servicio de la Iglesia",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
