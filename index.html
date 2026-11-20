@@ -174,13 +174,20 @@
   <!-- FLOATING BOTTOM BAR -->
   <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
     <div class="max-w-3xl mx-auto flex items-center justify-between space-x-2">
-      <!-- Botón Principal: Descargar Informe Diario en Excel -->
-      <button onclick="exportToExcel()" class="flex-1 bg-vr-blue hover:bg-blue-900 active:bg-blue-950 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
-        <svg class="w-5 h-5 text-vr-orange" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/>
-          <path d="M8.5 13.5l1.8 2.5-1.8 2.5h1.5l1-1.6 1 1.6h1.5l-1.8-2.5 1.8-2.5h-1.5l-1 1.6-1-1.6H8.5z"/>
+      <!-- 1. Botón Principal: Guardar en Excel Maestro -->
+      <button onclick="syncToExcelBackend()" id="btnSyncExcel" class="flex-1 bg-vr-blue hover:bg-blue-900 active:bg-blue-950 text-white font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
+        <svg class="w-4 h-4 text-vr-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
         </svg>
-        <span>📥 Descargar Informe Excel</span>
+        <span>⚡ Guardar en Excel</span>
+      </button>
+
+      <!-- 2. Botón: Descargar Informe Diario -->
+      <button onclick="exportToExcel()" class="py-3.5 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-2xl flex items-center justify-center space-x-1 text-xs sm:text-sm shadow-sm tap-effect border border-gray-300">
+        <svg class="w-4 h-4 text-vr-green" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/>
+        </svg>
+        <span>Descargar</span>
       </button>
 
       <!-- + New Attendee Button -->
