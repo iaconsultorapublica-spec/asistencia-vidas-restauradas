@@ -546,7 +546,7 @@ function exportToExcel() {
   const data = [
     ["VIDAS RESTAURADAS - IGLESIA CRISTIANA SEDE TABIO - ASAMBLEAS DE DIOS"],
     ["MINISTERIO DE SERVICIO • CONTROL Y REPORTE DIARIO DE ASISTENCIA DOMINICAL"],
-    ["Lema: Mateo 28:19-20"],
+    ["Lema: Marcos 10:45"],
     [],
     ["DATOS GENERALES DE LA REUNIÓN:"],
     ["Fecha del Servicio / Domingo:", sundayLabel],
