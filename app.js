@@ -1,9 +1,9 @@
 
 // Calcular edad y grupo automáticamente desde la fecha de nacimiento
 function getAgeAndGroupFromBirthDate(birthDateStr) {
-  if (!birthDateStr) return { age: null, group: "Mayores (26 a 55)" };
+  if (!birthDateStr) return { age: null, group: "Adultos (26 a 55)" };
   const birth = new Date(birthDateStr + "T00:00:00");
-  if (isNaN(birth.getTime())) return { age: null, group: "Mayores (26 a 55)" };
+  if (isNaN(birth.getTime())) return { age: null, group: "Adultos (26 a 55)" };
 
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
@@ -15,7 +15,7 @@ function getAgeAndGroupFromBirthDate(birthDateStr) {
   let group = "Adultos Mayores (56+)";
   if (age <= 13) group = "Niños (0 a 13)";
   else if (age <= 25) group = "Jóvenes (14 a 25)";
-  else if (age <= 55) group = "Mayores (26 a 55)";
+  else if (age <= 55) group = "Adultos (26 a 55)";
 
   return { age, group };
 }
@@ -396,7 +396,7 @@ function renderApp() {
     // Group Badge colors
     let groupBadgeClass = "bg-gray-100 text-gray-700";
     if (m.grupo.includes("Jóvenes")) groupBadgeClass = "bg-blue-100 text-blue-700";
-    else if (m.grupo.includes("Mayores (26")) groupBadgeClass = "bg-emerald-100 text-emerald-700";
+    else if (m.grupo.includes("Adultos (26") || m.grupo === "Adultos") groupBadgeClass = "bg-emerald-100 text-emerald-800";
     else if (m.grupo.includes("Adultos Mayores")) groupBadgeClass = "bg-purple-100 text-purple-700";
     else if (m.grupo.includes("Niños")) groupBadgeClass = "bg-amber-100 text-amber-700";
 
@@ -516,7 +516,7 @@ function exportToExcel() {
   const groupsStats = {
     "Niños (0 a 13)": { total: 0, present: 0 },
     "Jóvenes (14 a 25)": { total: 0, present: 0 },
-    "Mayores (26 a 55)": { total: 0, present: 0 },
+    "Adultos (26 a 55)": { total: 0, present: 0 },
     "Adultos Mayores (56+)": { total: 0, present: 0 }
   };
 
@@ -527,11 +527,11 @@ function exportToExcel() {
     const isPresent = !!currentMap[m.id];
     if (isPresent) totalPresent++;
 
-    let gKey = "Mayores (26 a 55)";
+    let gKey = "Adultos (26 a 55)";
     if (m.grupo && m.grupo.includes("Niños")) gKey = "Niños (0 a 13)";
     else if (m.grupo && m.grupo.includes("Jóvenes")) gKey = "Jóvenes (14 a 25)";
     else if (m.grupo && m.grupo.includes("Adultos Mayores")) gKey = "Adultos Mayores (56+)";
-    else if (m.grupo && m.grupo.includes("Mayores")) gKey = "Mayores (26 a 55)";
+    else if (m.grupo && m.grupo.includes("Mayores")) gKey = "Adultos (26 a 55)";
 
     if (groupsStats[gKey]) {
       groupsStats[gKey].total++;
@@ -577,12 +577,12 @@ function exportToExcel() {
       groupsStats["Jóvenes (14 a 25)"].total > 0 ? ((groupsStats["Jóvenes (14 a 25)"].present / groupsStats["Jóvenes (14 a 25)"].total) * 100).toFixed(1) + "%" : "0.0%"
     ],
     [
-      "Mayores (26 a 55)",
+      "Adultos (26 a 55)",
       "26 a 55 años",
-      groupsStats["Mayores (26 a 55)"].total,
-      groupsStats["Mayores (26 a 55)"].present,
-      groupsStats["Mayores (26 a 55)"].total - groupsStats["Mayores (26 a 55)"].present,
-      groupsStats["Mayores (26 a 55)"].total > 0 ? ((groupsStats["Mayores (26 a 55)"].present / groupsStats["Mayores (26 a 55)"].total) * 100).toFixed(1) + "%" : "0.0%"
+      groupsStats["Adultos (26 a 55)"].total,
+      groupsStats["Adultos (26 a 55)"].present,
+      groupsStats["Adultos (26 a 55)"].total - groupsStats["Adultos (26 a 55)"].present,
+      groupsStats["Adultos (26 a 55)"].total > 0 ? ((groupsStats["Adultos (26 a 55)"].present / groupsStats["Adultos (26 a 55)"].total) * 100).toFixed(1) + "%" : "0.0%"
     ],
     [
       "Adultos Mayores (56+)",
@@ -673,7 +673,7 @@ function importFromExcel(e) {
           genero: row[2] || "",
           fecha_nacimiento: row[3] || "",
           edad: row[4] || null,
-          grupo: row[5] || "Mayores (26 a 55)",
+          grupo: row[5] || "Adultos (26 a 55)",
           telefono: row[8] ? String(row[8]) : "",
           barrio: row[10] || ""
         });
