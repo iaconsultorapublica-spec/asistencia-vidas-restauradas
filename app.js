@@ -643,6 +643,27 @@ function exportToExcel() {
   XLSX.utils.book_append_sheet(wb, ws, "Reporte_Diario");
 
   const fileName = `Reporte_Asistencia_${currentSundayId}_VidasRestauradas.xlsx`;
+  
+  // Soporte para compartir directamente en WhatsApp (Android/iPhone)
+  try {
+    const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([wbout], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const file = new File([blob], fileName, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({
+        files: [file],
+        title: "Reporte de Asistencia Dominical",
+        text: `Reporte de Asistencia ${sundayLabel} - Vidas Restauradas Tabio`
+      }).catch(() => {
+        XLSX.writeFile(wb, fileName);
+      });
+      return;
+    }
+  } catch (err) {
+    console.warn("Share fallback:", err);
+  }
+
   XLSX.writeFile(wb, fileName);
 }
 
