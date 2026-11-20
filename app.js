@@ -495,7 +495,9 @@ function saveNewMember(e) {
     barrio: ""
   };
 
-  members.unshift(newMember); // Insert at top
+  members.push(newMember); // Se ubica en la ultima casilla de acuerdo al numero
+  // Re-ordenar por ID ascendente
+  members.sort((a, b) => a.id - b.id);
   saveMembers();
 
   // Mark present today
@@ -895,8 +897,11 @@ function copyHex(hex) {
 // Eliminar / Dar de baja a una persona de la base de datos de la app
 function confirmDeleteMember(id, name) {
   if (confirm(`¿Estás seguro de eliminar a:\n\n"${name}"\n\nde la base de datos de asistencia?\n\nEsta persona ya no asistirá y será retirada del padrón.`)) {
-    // 1. Filtrar lista de miembros
+    // 1. Filtrar lista de miembros y re-numerar para que corra consecutivamente
     members = members.filter(m => Number(m.id) !== Number(id));
+    members.forEach((m, idx) => {
+      m.id = idx + 1; // Correr numero consecutivamente (ej: si se borra 106, el 107 pasa a 106)
+    });
     saveMembers();
 
     // 2. Limpiar registros de asistencia
