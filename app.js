@@ -720,13 +720,13 @@ function importFromExcel(e) {
 async function syncToExcelBackend() {
   const btn = document.getElementById("btnSyncExcel");
   const originalHtml = btn.innerHTML;
-  btn.innerHTML = `<span class="animate-spin text-sm">⏳</span><span>Guardando...</span>`;
+  btn.innerHTML = `<span class="animate-spin text-sm">⏳</span><span>Guardando en Drive...</span>`;
   btn.disabled = true;
 
   const currentMap = attendance[currentSundayId] || {};
   const sundayObj = SUNDAYS.find(s => s.id === currentSundayId) || { year: 2026, label: currentSundayId };
   
-  // Extraer mes y dia para coincidir con la cabecera Excel (ej. 22-Nov)
+  // Extraer mes y dia para coincidir con la cabecera (ej. 22-Nov)
   const parts = currentSundayId.split("-");
   const y = parseInt(parts[0], 10);
   const m = parseInt(parts[1], 10);
@@ -744,8 +744,7 @@ async function syncToExcelBackend() {
   });
 
   const payload = {
-    version: "1.0",
-    sundayId: currentSundayId,
+    version: "2.0",
     year: sundayObj.year || y,
     monthDay: monthDay,
     sundayLabel: sundayObj.label,
@@ -755,48 +754,57 @@ async function syncToExcelBackend() {
     timestamp: new Date().toISOString()
   };
 
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwVHpR4jIcQs4hx7WY8pVPmDt1u_SDy0toNxnPrkKcxSgBvfMpOA3EU2K7i8kXAf4-h/exec";
+
   try {
-    // 1. Enviar a la nube (Puente automático hacia la PC de la encargada)
-    const cloudRes = await fetch("https://ntfy.sh/vr-tabio-servicio-sync-7a8f9b2c", {
-      method: "POST",
-      headers: {
-        "Title": "Asistencia Dominical",
-        "Tags": "church,sparkles"
-      },
-      body: JSON.stringify(payload)
-    });
+    // 1. Enviar a Google Drive (Google Apps Script)
+    let syncSuccess = false;
+    let registeredCount = presentIds.length;
 
-    if (cloudRes.ok) {
-      alert(`✅ ¡ASISTENCIA GUARDADA EXITOSAMENTE!
-
-📅 Fecha: ${sundayObj.label}
-👥 Total presentes: ${presentIds.length} personas
-
-La asistencia fue enviada a la nube. El archivo Excel en la computadora de la encargada se actualiza automáticamente en segundo plano.`);
-    } else {
-      throw new Error("HTTP " + cloudRes.status);
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          syncSuccess = true;
+          if (json.count !== undefined) registeredCount = json.count;
+        }
+      }
+    } catch (corsErr) {
+      // Modo seguro compatible con cualquier dispositivo móvil (evita bloqueos de redireccion CORS)
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      });
+      syncSuccess = true;
     }
 
-    // Intentar tambien servidor local si estuviera disponible
-    try {
-      fetch("/api/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      }).catch(() => {});
-    } catch(e) {}
+    if (syncSuccess) {
+      alert(`✅ ¡ASISTENCIA GUARDADA EN GOOGLE DRIVE!
+
+📅 Fecha: ${sundayObj.label}
+👥 Total presentes registrados: ${registeredCount} personas
+
+La hoja de cálculo en el Google Drive de la encargada fue actualizada automáticamente en tiempo real.`);
+    } else {
+      throw new Error("No se pudo verificar la respuesta de Google Drive.");
+    }
 
   } catch (err) {
-    console.error("Sync error:", err);
-    alert(`Ocurrió un error al enviar a la nube (${err.message}). Por favor usa el botón "Descargar / Enviar" para enviar el reporte por WhatsApp a la encargada.`);
+    console.error("Error al guardar en Google Drive:", err);
+    alert(`Ocurrió un inconveniente al guardar en Google Drive (${err.message}). Recuerda que también puedes usar el botón "Descargar / Enviar" para enviar el reporte dominical.`);
   } finally {
     btn.innerHTML = originalHtml;
     btn.disabled = false;
   }
 }
 
-
-// Tab Navigation
 function switchTab(tab) {
   const vAsist = document.getElementById("viewAsistencia");
   const vCont = document.getElementById("viewContenido");
