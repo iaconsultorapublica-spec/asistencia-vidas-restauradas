@@ -723,31 +723,72 @@ async function syncToExcelBackend() {
   btn.innerHTML = `<span class="animate-spin text-sm">⏳</span><span>Guardando...</span>`;
   btn.disabled = true;
 
-  try {
-    const payload = {
-      sunday: currentSundayId,
-      attendance: attendance[currentSundayId] || {},
-      members: members,
-      deleted_ids: JSON.parse(localStorage.getItem("church_servicio_deleted") || "[]")
-    };
+  const currentMap = attendance[currentSundayId] || {};
+  const sundayObj = SUNDAYS.find(s => s.id === currentSundayId) || { year: 2026, label: currentSundayId };
+  
+  // Extraer mes y dia para coincidir con la cabecera Excel (ej. 22-Nov)
+  const parts = currentSundayId.split("-");
+  const y = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+  const monthsEsp = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const monthDay = (d < 10 ? "0" + d : d) + "-" + monthsEsp[m];
 
-    const res = await fetch("/api/sync", {
+  const presentIds = [];
+  const presentNames = [];
+  members.forEach(m => {
+    if (currentMap[m.id]) {
+      presentIds.push(Number(m.id));
+      presentNames.push(m.nombre);
+    }
+  });
+
+  const payload = {
+    version: "1.0",
+    sundayId: currentSundayId,
+    year: sundayObj.year || y,
+    monthDay: monthDay,
+    sundayLabel: sundayObj.label,
+    presentCount: presentIds.length,
+    presentIds: presentIds,
+    presentNames: presentNames,
+    timestamp: new Date().toISOString()
+  };
+
+  try {
+    // 1. Enviar a la nube (Puente automático hacia la PC de la encargada)
+    const cloudRes = await fetch("https://ntfy.sh/vr-tabio-servicio-sync-7a8f9b2c", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Title": "Asistencia Dominical",
+        "Tags": "church,sparkles"
+      },
       body: JSON.stringify(payload)
     });
 
-    const data = await res.json();
-    if (data.success) {
-      alert(`✅ ¡Excelente! Se guardaron ${data.markedCount} asistentes directamente en el archivo Excel:
+    if (cloudRes.ok) {
+      alert(`✅ ¡ASISTENCIA GUARDADA EXITOSAMENTE!
 
-Sistema_Asistencia_Ministerio_Servicio.xlsx
-(Hoja: 2. Asistencia_2026 -> Columna: Dom 22-Nov)`);
+📅 Fecha: ${sundayObj.label}
+👥 Total presentes: ${presentIds.length} personas
+
+La asistencia fue enviada a la nube. El archivo Excel en la computadora de la encargada se actualiza automáticamente en segundo plano.`);
     } else {
-      alert("Error al sincronizar: " + (data.error || "Desconocido"));
+      throw new Error("HTTP " + cloudRes.status);
     }
+
+    // Intentar tambien servidor local si estuviera disponible
+    try {
+      fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch(e) {}
+
   } catch (err) {
-    alert("No se pudo conectar con el servidor local del Mac (" + err.message + "). Recuerda que también puedes usar el botón 'Descargar' para bajar el archivo.");
+    console.error("Sync error:", err);
+    alert(`Ocurrió un error al enviar a la nube (${err.message}). Por favor usa el botón "Descargar / Enviar" para enviar el reporte por WhatsApp a la encargada.`);
   } finally {
     btn.innerHTML = originalHtml;
     btn.disabled = false;
