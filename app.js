@@ -787,3 +787,37 @@ function copyHex(hex) {
     prompt("Copia este código de color:", hex);
   });
 }
+
+
+// Eliminar / Dar de baja a una persona de la base de datos de la app
+function confirmDeleteMember(id, name) {
+  if (confirm(`¿Estás seguro de eliminar a:\n\n"${name}"\n\nde la base de datos de asistencia?\n\nEsta persona ya no asistirá y será retirada del padrón.`)) {
+    // 1. Filtrar lista de miembros
+    members = members.filter(m => Number(m.id) !== Number(id));
+    saveMembers();
+
+    // 2. Limpiar registros de asistencia
+    if (attendance) {
+      Object.keys(attendance).forEach(d => {
+        if (attendance[d]) {
+          delete attendance[d][id];
+          delete attendance[d][String(id)];
+        }
+      });
+      saveAttendance();
+    }
+
+    // 3. Registrar en lista de bajas
+    try {
+      let deleted = JSON.parse(localStorage.getItem("church_servicio_deleted") || "[]");
+      if (!deleted.includes(id)) {
+        deleted.push(id);
+        localStorage.setItem("church_servicio_deleted", JSON.stringify(deleted));
+      }
+    } catch(e) {}
+
+    // 4. Refrescar interfaz y contadores de inmediato
+    renderApp();
+    alert(`✅ "${name}" ha sido eliminado(a) con éxito de la base de datos.`);
+  }
+}
