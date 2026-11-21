@@ -1,4 +1,26 @@
 
+// Sincronización manual forzada desde el botón de la cabecera
+async function manualSyncFromCloud() {
+  try {
+    const res = await fetch("/api/members?t=" + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && data.members && data.members.length > 0) {
+        members = data.members;
+        saveMembers();
+        renderApp();
+        alert("✅ ¡Sincronización exitosa!\n\nSe cargaron " + members.length + " miembros directamente desde Google Drive.");
+        return;
+      }
+    }
+    throw new Error("No se pudo obtener datos");
+  } catch(e) {
+    alert("Conectando con Google Drive... Refrescando pantalla.");
+    syncMembersFromCloud();
+  }
+}
+
+
 // Calcular edad y grupo automáticamente desde la fecha de nacimiento
 function getAgeAndGroupFromBirthDate(birthDateStr) {
   if (!birthDateStr) return { age: null, group: "Adultos (26 a 55)" };
