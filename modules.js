@@ -317,6 +317,8 @@ function renderConsolidacion() {
 function openNewConsolidacionModal() {
   document.getElementById("formNewConsolidacion").reset();
   document.getElementById("ncMunicipio").value = "TABIO";
+  const fl = document.getElementById("ncFechaLlegada");
+  if (fl) fl.value = getTodayDateKey();
   document.getElementById("newConsolidacionModal").classList.remove("hidden");
 }
 
@@ -329,10 +331,11 @@ function saveNewConsolidacion(e) {
   const nombre = document.getElementById("ncNombre").value.trim().toUpperCase();
   if (!nombre) return;
 
-  const now = new Date();
-  const anio = String(now.getFullYear());
-  const mes = MESES_ES_UPPER[now.getMonth() + 1];
   const todayISO = getTodayDateKey();
+  const arrivalISO = document.getElementById("ncFechaLlegada")?.value || todayISO;
+  const arrParts = arrivalISO.split("-");
+  const anio = arrParts[0] || String(new Date().getFullYear());
+  const mes = MESES_ES_UPPER[parseInt(arrParts[1], 10)] || MESES_ES_UPPER[new Date().getMonth() + 1];
   const fechaNac = document.getElementById("ncFechaNac").value;
   const { age, group } = getAgeAndGroupFromBirthDate(fechaNac);
   const telefono = document.getElementById("ncTelefono").value.trim();
@@ -356,8 +359,8 @@ function saveNewConsolidacion(e) {
     motivo_llegada: document.getElementById("ncMotivo").value,
     quien_invita: document.getElementById("ncQuienInvita").value.trim(),
     peticion_oracion: document.getElementById("ncPeticion").value.trim(),
-    seguimiento: `[${formatDateDMY(todayISO)}] PRIMERA VISITA REGISTRADA`,
-    fecha_seguimiento: todayISO,
+    seguimiento: `[${formatDateDMY(arrivalISO)}] PRIMERA VISITA REGISTRADA`,
+    fecha_seguimiento: arrivalISO,
     visita: "N/A",
     situacion: "ASISTENTE"
   };
@@ -731,11 +734,27 @@ function renderPastorServicio() {
   </table>`;
 }
 
+function getFirstVisitLabel(consol) {
+  if (!consol) return "";
+  // Si el historial tiene fecha explícita de PRIMERA VISITA REGISTRADA, mostrar día/mes/año exacto
+  const seg = String(consol.seguimiento || "");
+  const m = seg.match(/\[(\d{2}\/\d{2}\/\d{4})\]\s*PRIMERA VISITA/i);
+  if (m) return m[1];
+  const parts = [consol.mes, consol.anio].filter(Boolean);
+  return parts.length > 0 ? parts.join(" ") : "No registrada";
+}
+
 function renderPastorConsolidacion() {
   const yearVal = document.getElementById("pastorConsolPeriod")?.value || "2026";
-  const rows = yearVal === "TODOS"
+  const monthVal = document.getElementById("pastorConsolMonth")?.value || "TODOS";
+
+  const yearRows = yearVal === "TODOS"
     ? consolidacionRecords
     : consolidacionRecords.filter(r => String(r.anio) === yearVal);
+
+  const rows = monthVal === "TODOS"
+    ? yearRows
+    : yearRows.filter(r => String(r.mes || "").toUpperCase() === monthVal);
 
   const sitCounts = { "ASISTENTE": 0, "ASISTENTE OCASIONAL": 0, "ESTUDIANTE 1N": 0, "MIEMBRO": 0, "CIERRE DE SEGUIMIENTO": 0 };
   rows.forEach(r => {
@@ -753,11 +772,11 @@ function renderPastorConsolidacion() {
   const cierres = sitCounts["CIERRE DE SEGUIMIENTO"];
   const retPct = total > 0 ? ((activos / total) * 100).toFixed(1) : "0.0";
 
-  // Por mes
+  // Por mes (siempre muestra la curva anual para contexto, resaltando el mes si se eligió uno)
   const monthCounts = MESES_ES_UPPER.slice(1).map(mes => ({
     mes,
     short: mes.slice(0, 3),
-    count: rows.filter(r => String(r.mes || "").toUpperCase() === mes).length
+    count: yearRows.filter(r => String(r.mes || "").toUpperCase() === mes).length
   }));
   const peakMonth = monthCounts.reduce((best, cur) => (!best || cur.count > best.count ? cur : best), null);
 
@@ -788,13 +807,13 @@ function renderPastorConsolidacion() {
   });
 
   // Informe escrito automático
-  const periodTitle = yearVal === "TODOS" ? "el histórico completo" : `el año ${yearVal}`;
+  const periodTitle = (monthVal !== "TODOS" ? `${monthVal} ` : "") + (yearVal === "TODOS" ? "de todos los años" : `de ${yearVal}`);
   let narrative = "";
   if (total === 0) {
     narrative = `No se encuentran registros de consolidación en ${periodTitle}.`;
   } else {
     narrative = `En ${periodTitle} han ingresado ${total} personas al Ministerio de Consolidación` +
-      (peakMonth && peakMonth.count > 0 ? ` (mes con mayor ingreso: ${peakMonth.mes} con ${peakMonth.count} personas). ` : ". ") +
+      (monthVal === "TODOS" && peakMonth && peakMonth.count > 0 ? ` (mes con mayor ingreso: ${peakMonth.mes} con ${peakMonth.count} personas). ` : ". ") +
       `Actualmente ${activos} personas (${retPct}%) continúan activas en seguimiento: ${sitCounts["ASISTENTE"]} Asistentes regulares, ${sitCounts["ASISTENTE OCASIONAL"]} Asistentes ocasionales, ${sitCounts["ESTUDIANTE 1N"]} Estudiantes de Primer Nivel y ${sitCounts["MIEMBRO"]} Miembros; mientras ${cierres} cerraron seguimiento. ` +
       (topLeader && topLeader.activos > 0 ? `El consolidador con mayor seguimiento activo es ${topLeader.leader} (${topLeader.activos} activos). ` : "") +
       `En la agenda pastoral hay ${visitasPendientes.length} visita(s) pendiente(s) y ${peticionesActivas.length} petición(es) de oración activa(s).`;
@@ -940,12 +959,17 @@ function renderPastorFollowUpLog() {
   if (!container) return;
 
   const yearVal = document.getElementById("pastorConsolPeriod")?.value || "2026";
+  const monthVal = document.getElementById("pastorConsolMonth")?.value || "TODOS";
   const leaderFilter = document.getElementById("pastorLogConsolidador")?.value || "TODOS";
   const q = normalizeText(document.getElementById("pastorLogSearch")?.value || "");
 
   let rows = yearVal === "TODOS"
     ? [...consolidacionRecords]
     : consolidacionRecords.filter(r => String(r.anio) === yearVal);
+
+  if (monthVal !== "TODOS") {
+    rows = rows.filter(r => String(r.mes || "").toUpperCase() === monthVal);
+  }
 
   if (leaderFilter !== "TODOS") {
     rows = rows.filter(r => String(r.consolidador || "").toUpperCase() === leaderFilter);
@@ -983,8 +1007,9 @@ function renderPastorFollowUpLog() {
             <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${sitClass}">${s}</span>
           </div>
           <div class="flex items-center gap-1.5 text-[10px]">
+            <span class="px-2 py-0.5 rounded-full font-bold bg-blue-50 text-vr-blue border border-blue-100">🗓️ 1ra vez: ${getFirstVisitLabel(r)}</span>
             <span class="px-2 py-0.5 rounded-full font-black bg-[#F6E9E9] text-vr-vino">👤 ${r.consolidador || "Sin asignar"}</span>
-            ${r.fecha_seguimiento ? `<span class="font-bold text-gray-500">📅 ${r.fecha_seguimiento}</span>` : ""}
+            ${r.fecha_seguimiento ? `<span class="font-bold text-gray-500">📅 Seg: ${r.fecha_seguimiento}</span>` : ""}
           </div>
         </div>
         <div class="text-gray-800 leading-snug whitespace-pre-line"><strong class="text-vr-vino">📝 Historial de Actividad:</strong>\n${r.seguimiento || "Sin nota de seguimiento registrada aún."}</div>
@@ -1135,17 +1160,19 @@ function openPersonProfile(rawName, memberIdOpt) {
   `;
 
   if (consol) {
+    const firstVisitLabel = getFirstVisitLabel(consol);
     bodyHTML += `
       <div class="bg-white rounded-2xl p-3.5 border border-vr-vino/30 shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <h3 class="text-[11px] font-black uppercase tracking-wider text-vr-vino">🤝 Proceso de Consolidación</h3>
-          <span class="text-[11px] font-bold text-gray-500">${consol.mes || ""} ${consol.anio || ""}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-vr-blue border border-blue-200">🗓️ 1ra vez: ${firstVisitLabel}</span>
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <div><span class="text-gray-400 font-bold">Fecha 1ra Visita:</span> <strong class="text-vr-blue">${firstVisitLabel}</strong></div>
           <div><span class="text-gray-400 font-bold">Consolidador:</span> <strong class="text-gray-900">${consol.consolidador || "—"}</strong></div>
           <div><span class="text-gray-400 font-bold">Situación:</span> <strong class="text-vr-vino">${consol.situacion || "—"}</strong></div>
           <div><span class="text-gray-400 font-bold">Llegada:</span> <strong class="text-gray-800">${consol.motivo_llegada || "—"}</strong></div>
-          <div><span class="text-gray-400 font-bold">Invitado por:</span> <strong class="text-gray-800">${consol.quien_invita || "—"}</strong></div>
+          <div class="col-span-2"><span class="text-gray-400 font-bold">Invitado por:</span> <strong class="text-gray-800">${consol.quien_invita || "—"}</strong></div>
         </div>
         ${consol.peticion_oracion ? `<div class="bg-[#F6E9E9]/80 border border-vr-vino/20 rounded-xl p-2 text-xs text-[#4A1E1E]"><strong>🙏 Petición de oración:</strong> ${consol.peticion_oracion}</div>` : ""}
         ${consol.seguimiento ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs text-gray-700 whitespace-pre-line"><strong>📝 Historial de Seguimiento${consol.fecha_seguimiento ? ` (últ: ${consol.fecha_seguimiento})` : ""}:</strong>\n${consol.seguimiento}</div>` : ""}
@@ -1183,7 +1210,7 @@ function openPersonProfile(rawName, memberIdOpt) {
     (phone ? `📱 Teléfono: ${phone}\n` : "") +
     (group ? `👥 Grupo: ${group}${age ? ` (${age} años)` : ""}\n` : "") +
     `📅 Asistencia: ${attendedCount}/${recordedSundays.length} domingos (${attPct}%)${lastSeen ? ` · Última: ${formatDateShortES(lastSeen)}` : ""}\n` +
-    (consol ? `🤝 Consolidación: ${consol.situacion || "—"} · Consolidador: ${consol.consolidador || "—"}\n` : "") +
+    (consol ? `🗓️ Primera vez en la iglesia: ${getFirstVisitLabel(consol)}\n🤝 Consolidación: ${consol.situacion || "—"} · Consolidador: ${consol.consolidador || "—"}\n` : "") +
     (consol && consol.peticion_oracion ? `🙏 Oración: ${consol.peticion_oracion}\n` : "") +
     (consol && consol.seguimiento ? `📝 Seguimiento: ${consol.seguimiento}\n` : "") +
     (consol && consol.visita && consol.visita !== "N/A" ? `🏠 Visita: ${consol.visita}\n` : "");

@@ -137,7 +137,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v4.6</span>
+              <span>🔄</span><span>v4.7</span>
             </button>
           </div>
         </div>
@@ -539,13 +539,30 @@
               <h2 class="text-lg font-black leading-tight">🤝 Ministerio de Consolidación</h2>
             </div>
           </div>
-          <select id="pastorConsolPeriod" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-vr-vino font-black text-xs sm:text-sm shadow">
-            <option value="2026" selected>Año 2026 (Completo)</option>
-            <option value="2025">Año 2025 (Completo)</option>
-            <option value="2024">Año 2024 (Histórico)</option>
-            <option value="2027">Año 2027</option>
-            <option value="TODOS">Todos los Años</option>
-          </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pastorConsolPeriod" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-vr-vino font-black text-xs sm:text-sm shadow">
+              <option value="2026" selected>Año 2026</option>
+              <option value="2025">Año 2025</option>
+              <option value="2024">Año 2024</option>
+              <option value="2027">Año 2027</option>
+              <option value="TODOS">Todos los Años</option>
+            </select>
+            <select id="pastorConsolMonth" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-vr-vino font-black text-xs sm:text-sm shadow">
+              <option value="TODOS" selected>Todos los Meses</option>
+              <option value="ENERO">Enero</option>
+              <option value="FEBRERO">Febrero</option>
+              <option value="MARZO">Marzo</option>
+              <option value="ABRIL">Abril</option>
+              <option value="MAYO">Mayo</option>
+              <option value="JUNIO">Junio</option>
+              <option value="JULIO">Julio</option>
+              <option value="AGOSTO">Agosto</option>
+              <option value="SEPTIEMBRE">Septiembre</option>
+              <option value="OCTUBRE">Octubre</option>
+              <option value="NOVIEMBRE">Noviembre</option>
+              <option value="DICIEMBRE">Diciembre</option>
+            </select>
+          </div>
         </div>
 
         <!-- Informe Escrito Automático -->
@@ -660,9 +677,15 @@
         <button onclick="closeNewConsolidacionModal()" class="p-1 text-white/80 hover:text-white">✕</button>
       </div>
       <form id="formNewConsolidacion" onsubmit="saveNewConsolidacion(event)" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
-        <div>
-          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
-          <input type="text" id="ncNombre" required placeholder="Ej. María Fernanda Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-vr-vino focus:outline-none">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
+            <input type="text" id="ncNombre" required placeholder="Ej. María Fernanda Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-vr-vino focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-vr-vino uppercase mb-1">🗓️ Fecha 1ra Visita *</label>
+            <input type="date" id="ncFechaLlegada" required class="w-full px-3 py-2 border border-vr-vino/40 rounded-xl focus:ring-2 focus:ring-vr-vino focus:outline-none">
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -932,7 +955,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=4.6"></script>
-  <script src="modules.js?v=4.6"></script>
+  <script src="app.js?v=4.7"></script>
+  <script src="modules.js?v=4.7"></script>
 </body>
 </html>
