@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Vidas Restauradas Tabio - Control de Asistencia</title>
+  <title>Vidas Restauradas Tabio - Plataforma Ministerial</title>
   
   <meta name="theme-color" content="#132B59">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,6 +13,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js (Gráficas Panel Pastoral) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -23,6 +25,8 @@
               blue: '#132B59',
               orange: '#FF5722',
               green: '#236B2B',
+              purple: '#5B21B6',
+              gold: '#B45309',
               red: '#A92222',
               beige: '#FBF9F5',
               sand: '#EFECE4'
@@ -38,237 +42,663 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: #FBF9F5;
     }
-    .hide-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .hide-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    .tap-effect:active {
-      transform: scale(0.97);
-      transition: transform 0.08s;
-    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-effect:active { transform: scale(0.97); transition: transform 0.08s; }
   </style>
 </head>
-<body class="bg-vr-beige text-gray-900 antialiased min-h-screen flex flex-col pb-24">
+<body class="bg-vr-beige text-gray-900 antialiased min-h-screen flex flex-col">
 
-  <!-- TOP HEADER WITH OFFICIAL BRANDING -->
-  <header class="bg-vr-blue text-white sticky top-0 z-30 shadow-lg border-b-2 border-vr-orange">
-    <div class="max-w-3xl mx-auto px-4 pt-3 pb-2.5">
-      <!-- Institutional Branding Header with Real Official Logo -->
-      <div class="flex items-center justify-between">
-        <div class="flex-1 pr-2">
-          <img src="logo_blanco.png" alt="Vidas Restauradas - Iglesia Cristiana Sede Tabio - Asambleas de Dios" class="h-12 sm:h-16 object-contain filter drop-shadow">
-        </div>
-        <div class="text-right flex-shrink-0">
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black bg-vr-orange text-white uppercase tracking-wider shadow">
-            Marcos 10:45
-          </span>
-          <div class="mt-0.5 flex items-center justify-end space-x-1">
-            <p class="text-[10px] text-teal-200 font-bold tracking-tight">Ministerio de Servicio</p>
-            <button id="btnOpenBirthdays" onclick="openBirthdaysModal()" title="Ver alertas de cumpleaños" class="relative text-[10px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 font-bold px-1.5 py-0.5 rounded-md border border-amber-300/40 tap-effect flex items-center space-x-0.5">
-              <span>🎂</span>
-              <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
-            </button>
-            <button onclick="manualSyncFromCloud()" title="Toca para sincronizar con Google Drive" class="text-[9px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-1.5 py-0.5 rounded-md border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v3.5</span>
-            </button>
+  <!-- ========================================================================= -->
+  <!-- PANTALLA DE INGRESO POR ROL (SIN CLAVES, 1 TOQUE)                         -->
+  <!-- ========================================================================= -->
+  <div id="rolePortal" class="min-h-screen bg-gradient-to-b from-vr-blue via-[#10244a] to-[#0b1936] text-white flex flex-col items-center justify-center px-5 py-8">
+    <div class="w-full max-w-md space-y-6">
+      <!-- Logo y Cabecera -->
+      <div class="text-center space-y-2">
+        <img src="logo_blanco.png" alt="Vidas Restauradas - Iglesia Cristiana Sede Tabio" class="h-20 sm:h-24 mx-auto object-contain filter drop-shadow-lg">
+        <p class="text-xs font-bold tracking-widest uppercase text-amber-300">Iglesia Cristiana · Sede Tabio</p>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Plataforma Ministerial</h1>
+        <p class="text-xs sm:text-sm text-blue-200">Selecciona tu rol para ingresar al panel correspondiente</p>
+      </div>
+
+      <!-- Botones de Roles -->
+      <div class="space-y-3.5">
+        <!-- 1. SERVICIO -->
+        <button onclick="enterRole('servicio')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-emerald-400/50 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-3xl flex-shrink-0">
+            📋
           </div>
-        </div>
-      </div>
-
-      <!-- SUNDAY SELECTOR -->
-      <div class="mt-2.5 bg-white/10 backdrop-blur-sm rounded-xl p-2 flex items-center justify-between text-xs sm:text-sm font-semibold">
-        <div class="flex items-center space-x-2 flex-1">
-          <svg class="w-4 h-4 text-vr-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-          <select id="selectSunday" onchange="changeSunday(this.value)" class="bg-transparent text-white font-semibold text-xs sm:text-sm w-full focus:outline-none cursor-pointer py-0.5">
-            <!-- Populated dynamically via JS -->
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- LIVE COUNTERS FOR ATTENDANCE -->
-    <div class="bg-black/25 border-t border-white/10 px-4 py-1.5">
-      <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2 text-center">
-        <div class="bg-vr-green/40 rounded-lg py-1 px-1.5 border border-vr-green/50">
-          <p class="text-xs text-green-200 uppercase font-bold">Presentes</p>
-          <p id="counterPresent" class="text-xl sm:text-2xl font-black text-white">0</p>
-        </div>
-        <div class="bg-white/10 rounded-lg py-1 px-1.5 border border-white/10">
-          <p class="text-xs text-gray-300 uppercase font-bold">Padrón</p>
-          <p id="counterTotal" class="text-xl sm:text-2xl font-black text-white">0</p>
-        </div>
-        <div class="bg-vr-orange/40 rounded-lg py-1 px-1.5 border border-vr-orange/50">
-          <p class="text-xs text-orange-200 uppercase font-bold">% Asistencia</p>
-          <p id="counterPercentage" class="text-xl sm:text-2xl font-black text-white">0.0%</p>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ========================================== -->
-  <!-- MAIN ATTENDANCE VIEW                      -->
-  <!-- ========================================== -->
-  <main class="max-w-3xl mx-auto w-full px-4 pt-3 flex-1">
-
-    <!-- ALERTA DIARIA DE CUMPLEAÑEROS DE HOY -->
-    <section id="birthdayAlertBanner" class="hidden mb-3 rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 shadow-md p-3.5">
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center space-x-2">
-          <span class="text-xl leading-none">🎂</span>
-          <div>
-            <h2 class="text-sm font-black text-vr-blue leading-tight">¡Hoy hay cumpleaños en la iglesia!</h2>
-            <p class="text-[11px] text-amber-800 font-medium">Envía la felicitación por WhatsApp con un toque</p>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center space-x-2">
+              <span class="text-lg font-black text-white">Ministerio de Servicio</span>
+            </div>
+            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Control de asistencia dominical, padrón y alertas de cumpleaños</p>
           </div>
-        </div>
-        <button onclick="openBirthdaysModal()" class="text-[11px] font-bold text-vr-orange hover:underline flex-shrink-0">
-          Ver próximos →
+          <span class="text-emerald-300 font-black text-xl">→</span>
+        </button>
+
+        <!-- 2. CONSOLIDACIÓN -->
+        <button onclick="enterRole('consolidacion')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-purple-400/50 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-2xl bg-purple-500/25 border border-purple-400/50 flex items-center justify-center text-3xl flex-shrink-0">
+            🤝
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center space-x-2">
+              <span class="text-lg font-black text-white">Ministerio de Consolidación</span>
+            </div>
+            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Registro de personas nuevas, seguimiento, peticiones, visitas e integración</p>
+          </div>
+          <span class="text-purple-300 font-black text-xl">→</span>
+        </button>
+
+        <!-- 3. PASTOR -->
+        <button onclick="enterRole('pastor')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-amber-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500/25 border border-amber-400/60 flex items-center justify-center text-3xl flex-shrink-0">
+            📊
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center space-x-2">
+              <span class="text-lg font-black text-white">Panel del Pastor</span>
+            </div>
+            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Informes mensuales consolidados de Servicio y Consolidación, gráficas y agenda pastoral</p>
+          </div>
+          <span class="text-amber-300 font-black text-xl">→</span>
         </button>
       </div>
-      <div id="birthdayTodayBannerList" class="space-y-2"></div>
-    </section>
 
-    <!-- SEARCH BAR (PREDICTIVE / TYPEAHEAD) -->
-    <div class="relative mb-2">
-      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-        </svg>
+      <!-- Estado de sincronización -->
+      <div class="text-center pt-2">
+        <span id="portalSyncStatus" class="inline-flex items-center space-x-1.5 text-[11px] font-semibold text-blue-200/80 bg-white/5 px-3 py-1 rounded-full border border-white/10">
+          <span>🔄</span><span>Conectando con Google Drive · v4.0</span>
+        </span>
       </div>
-      <input 
-        type="text" 
-        id="searchInput" 
-        oninput="handleSearch(this.value)"
-        placeholder="Escribe una inicial o nombre..." 
-        autocomplete="off"
-        class="w-full pl-9 pr-9 py-3.5 bg-white border-2 border-gray-300 rounded-2xl shadow-sm text-base sm:text-lg text-gray-800 font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-vr-blue"
-      >
-      <button 
-        id="btnClearSearch" 
-        onclick="clearSearch()" 
-        class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-      >
-        ✕
-      </button>
-    </div>
-
-    <!-- ALPHABET COMPLETE GRID (TODAS LAS LETRAS A-Z + Ñ) -->
-    <div class="mb-3.5 bg-white p-2.5 rounded-2xl border border-gray-200 shadow-sm">
-      <div class="flex items-center justify-between mb-1.5 px-1">
-        <span class="text-xs font-black uppercase text-gray-500 tracking-wider">Índice Alfabético (A - Z):</span>
-        <span class="text-[11px] text-gray-400">Toca una letra para filtrar</span>
-      </div>
-      <div class="flex flex-wrap gap-1 sm:gap-1.5 items-center justify-start">
-        <button onclick="filterByLetter('TODOS')" class="letter-btn active-letter px-3 py-1.5 text-xs font-black rounded-xl bg-vr-blue text-white tap-effect shadow-sm">
-          TODOS
-        </button>
-        <div id="alphabetContainer" class="flex flex-wrap gap-1 sm:gap-1.5"></div>
-      </div>
-    </div>
-
-    <!-- STATUS FILTERS -->
-    <div class="flex items-center justify-between mb-2.5 text-xs sm:text-sm font-semibold">
-      <div class="flex space-x-1">
-        <button onclick="setStatusFilter('all')" id="btnFilterAll" class="px-3.5 py-1.5 rounded-full font-bold text-xs sm:text-sm bg-vr-blue text-white tap-effect">
-          Todos (<span id="countFilterAll">0</span>)
-        </button>
-        <button onclick="setStatusFilter('present')" id="btnFilterPresent" class="px-3.5 py-1.5 rounded-full font-semibold text-xs sm:text-sm bg-white text-vr-green border border-gray-300 tap-effect">
-          Presentes (<span id="countFilterPresent">0</span>)
-        </button>
-        <button onclick="setStatusFilter('absent')" id="btnFilterAbsent" class="px-3.5 py-1.5 rounded-full font-semibold text-xs sm:text-sm bg-white text-gray-500 border border-gray-300 tap-effect">
-          Ausentes (<span id="countFilterAbsent">0</span>)
-        </button>
-      </div>
-      <span id="filteredResultsLabel" class="text-gray-500 font-medium"></span>
-    </div>
-
-    <!-- MEMBERS LIST -->
-    <div id="membersList" class="space-y-2">
-      <!-- Injected dynamically -->
-    </div>
-
-    <!-- EMPTY STATE -->
-    <div id="emptyState" class="hidden text-center py-10 px-4">
-      <p class="text-sm font-semibold text-gray-600">No se encontraron asistentes con ese filtro.</p>
-    </div>
-  </main>
-
-  <!-- FLOATING BOTTOM BAR -->
-  <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
-    <div class="max-w-3xl mx-auto flex items-center justify-between space-x-2">
-      <!-- 1. Botón Principal: Guardar en Excel Maestro -->
-      <button onclick="syncToExcelBackend()" id="btnSyncExcel" class="flex-1 bg-vr-blue hover:bg-blue-900 active:bg-blue-950 text-white font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
-        <svg class="w-4 h-4 text-vr-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
-        </svg>
-        <span>⚡ Guardar en Drive</span>
-      </button>
-
-      <!-- 2. Botón: Descargar Informe Diario -->
-      <button onclick="exportToExcel()" class="py-3.5 px-3.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-2xl flex items-center justify-center space-x-1 text-xs sm:text-sm shadow-sm tap-effect border border-gray-300">
-        <svg class="w-4 h-4 text-vr-green" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/>
-        </svg>
-        <span>Descargar / Enviar</span>
-      </button>
-
-      <!-- + New Attendee Button -->
-      <button onclick="openNewMemberModal()" class="py-3.5 px-5 bg-vr-orange hover:bg-orange-600 text-white font-black rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
-        <span>+ Nuevo</span>
-      </button>
     </div>
   </div>
 
-  <!-- MODAL: REGISTRAR NUEVO ASISTENTE -->
-  <div id="newMemberModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
-        <div class="flex items-center space-x-2">
-          <div class="w-8 h-8 rounded-full bg-orange-100 text-vr-orange flex items-center justify-center font-bold">
-            +
+  <!-- ========================================================================= -->
+  <!-- CONTENEDOR PRINCIPAL DE LA APP (CUANDO SE ELIGE UN ROL)                   -->
+  <!-- ========================================================================= -->
+  <div id="appShell" class="hidden flex-col min-h-screen pb-24">
+
+    <!-- CABECERA GLOBAL -->
+    <header class="bg-vr-blue text-white sticky top-0 z-30 shadow-lg border-b-2 border-vr-orange">
+      <div class="max-w-4xl mx-auto px-4 pt-2.5 pb-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center space-x-2 min-w-0">
+            <img src="logo_blanco.png" alt="Vidas Restauradas Tabio" class="h-10 sm:h-12 object-contain filter drop-shadow flex-shrink-0">
           </div>
-          <h2 class="text-base font-bold text-gray-900">Registrar Nuevo Asistente</h2>
+          <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <button onclick="showRolePortal()" title="Cambiar de perfil" class="text-[10px] sm:text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-2.5 py-1 rounded-lg border border-white/20 tap-effect flex items-center space-x-1">
+              <span>⇄</span><span id="currentRoleBadge">Rol</span>
+            </button>
+            <button id="btnOpenBirthdays" onclick="openBirthdaysModal()" title="Ver alertas de cumpleaños" class="relative text-[11px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 font-bold px-2 py-1 rounded-lg border border-amber-300/40 tap-effect flex items-center space-x-0.5">
+              <span>🎂</span>
+              <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
+            </button>
+            <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
+              <span>🔄</span><span>v4.0</span>
+            </button>
+          </div>
         </div>
-        <button onclick="closeNewMemberModal()" class="p-1 rounded-full text-gray-400 hover:text-gray-600">✕</button>
+
+        <!-- SELECTOR DE DOMINGO (SOLO EN SERVICIO) -->
+        <div id="servicioSundayBar" class="mt-2 bg-white/10 backdrop-blur-sm rounded-xl p-2 flex items-center justify-between text-xs sm:text-sm font-semibold">
+          <div class="flex items-center space-x-2 flex-1">
+            <svg class="w-4 h-4 text-vr-orange flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <select id="selectSunday" onchange="changeSunday(this.value)" class="bg-transparent text-white font-semibold text-xs sm:text-sm w-full focus:outline-none cursor-pointer py-0.5"></select>
+          </div>
+        </div>
       </div>
 
-      <form id="formNewMember" onsubmit="saveNewMember(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
-          <input type="text" id="newNombre" required placeholder="Ej. Juan Carlos Pérez" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-vr-blue focus:outline-none">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Teléfono / WhatsApp</label>
-          <input type="tel" id="newTelefono" placeholder="Ej. 312 345 6789" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-vr-blue focus:outline-none">
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Fecha de Nacimiento</label>
-          <input 
-            type="date" 
-            id="newFechaNac" 
-            onchange="autoCalculateAgeGroup(this.value)"
-            oninput="autoCalculateAgeGroup(this.value)"
-            class="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-vr-blue focus:outline-none"
-          >
-          <!-- Auto-Calculated Badge -->
-          <div id="newCalculatedGroupBadge" class="hidden mt-2 p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs">
-            <span class="text-gray-700 font-medium">🎂 Edad: <strong id="newCalculatedAge" class="text-vr-blue font-bold">--</strong></span>
-            <span id="newCalculatedGroup" class="px-2.5 py-0.5 rounded-full font-black bg-vr-blue text-white text-[11px] shadow-sm">--</span>
+      <!-- CONTADORES EN VIVO (SOLO EN SERVICIO) -->
+      <div id="servicioKpiBar" class="bg-black/25 border-t border-white/10 px-4 py-1.5">
+        <div class="max-w-4xl mx-auto grid grid-cols-3 gap-2 text-center">
+          <div class="bg-vr-green/40 rounded-lg py-1 px-1.5 border border-vr-green/50">
+            <p class="text-[11px] text-green-200 uppercase font-bold">Presentes</p>
+            <p id="counterPresent" class="text-xl sm:text-2xl font-black text-white">0</p>
+          </div>
+          <div class="bg-white/10 rounded-lg py-1 px-1.5 border border-white/10">
+            <p class="text-[11px] text-gray-300 uppercase font-bold">Padrón</p>
+            <p id="counterTotal" class="text-xl sm:text-2xl font-black text-white">0</p>
+          </div>
+          <div class="bg-vr-orange/40 rounded-lg py-1 px-1.5 border border-vr-orange/50">
+            <p class="text-[11px] text-orange-200 uppercase font-bold">% Asistencia</p>
+            <p id="counterPercentage" class="text-xl sm:text-2xl font-black text-white">0.0%</p>
           </div>
         </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================= -->
+    <!-- VISTA 1: MINISTERIO DE SERVICIO (ASISTENCIA + CUMPLEAÑOS)               -->
+    <!-- ======================================================================= -->
+    <main id="viewServicio" class="max-w-4xl mx-auto w-full px-4 pt-3 flex-1">
+      <!-- ALERTA DIARIA DE CUMPLEAÑEROS DE HOY -->
+      <section id="birthdayAlertBanner" class="hidden mb-3 rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 border-2 border-amber-300 shadow-md p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center space-x-2">
+            <span class="text-xl leading-none">🎂</span>
+            <div>
+              <h2 class="text-sm font-black text-vr-blue leading-tight">¡Hoy hay cumpleaños en la iglesia!</h2>
+              <p class="text-[11px] text-amber-800 font-medium">Envía la felicitación por WhatsApp con un toque</p>
+            </div>
+          </div>
+          <button onclick="openBirthdaysModal()" class="text-[11px] font-bold text-vr-orange hover:underline flex-shrink-0">Ver próximos →</button>
+        </div>
+        <div id="birthdayTodayBannerList" class="space-y-2"></div>
+      </section>
+
+      <!-- SEARCH BAR -->
+      <div class="relative mb-2">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+        </div>
+        <input type="text" id="searchInput" oninput="handleSearch(this.value)" placeholder="Escribe una inicial o nombre..." autocomplete="off" class="w-full pl-9 pr-9 py-3 bg-white border-2 border-gray-300 rounded-2xl shadow-sm text-base text-gray-800 font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-vr-blue">
+        <button id="btnClearSearch" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600">✕</button>
+      </div>
+
+      <!-- ALPHABET GRID -->
+      <div class="mb-3 bg-white p-2.5 rounded-2xl border border-gray-200 shadow-sm">
+        <div class="flex items-center justify-between mb-1.5 px-1">
+          <span class="text-xs font-black uppercase text-gray-500 tracking-wider">Índice Alfabético (A - Z):</span>
+          <span class="text-[11px] text-gray-400">Los nuevos se registran en Consolidación</span>
+        </div>
+        <div class="flex flex-wrap gap-1 sm:gap-1.5 items-center justify-start">
+          <button onclick="filterByLetter('TODOS')" class="letter-btn active-letter px-3 py-1.5 text-xs font-black rounded-xl bg-vr-blue text-white tap-effect shadow-sm">TODOS</button>
+          <div id="alphabetContainer" class="flex flex-wrap gap-1 sm:gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- STATUS FILTERS -->
+      <div class="flex items-center justify-between mb-2.5 text-xs sm:text-sm font-semibold">
+        <div class="flex space-x-1">
+          <button onclick="setStatusFilter('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-full font-bold text-xs bg-vr-blue text-white tap-effect">Todos (<span id="countFilterAll">0</span>)</button>
+          <button onclick="setStatusFilter('present')" id="btnFilterPresent" class="px-3 py-1.5 rounded-full font-semibold text-xs bg-white text-vr-green border border-gray-300 tap-effect">Presentes (<span id="countFilterPresent">0</span>)</button>
+          <button onclick="setStatusFilter('absent')" id="btnFilterAbsent" class="px-3 py-1.5 rounded-full font-semibold text-xs bg-white text-gray-500 border border-gray-300 tap-effect">Ausentes (<span id="countFilterAbsent">0</span>)</button>
+        </div>
+        <span id="filteredResultsLabel" class="text-gray-500 font-medium text-xs"></span>
+      </div>
+
+      <!-- MEMBERS LIST -->
+      <div id="membersList" class="space-y-2"></div>
+      <div id="emptyState" class="hidden text-center py-10 px-4">
+        <p class="text-sm font-semibold text-gray-600">No se encontraron asistentes con ese filtro.</p>
+      </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE SERVICIO (SIN + NUEVO) -->
+    <div id="servicioBottomBar" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
+      <div class="max-w-4xl mx-auto flex items-center justify-between space-x-2">
+        <button onclick="syncToExcelBackend()" id="btnSyncExcel" class="flex-1 bg-vr-blue hover:bg-blue-900 active:bg-blue-950 text-white font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
+          <span>⚡ Guardar Asistencia en Drive</span>
+        </button>
+        <button onclick="exportToExcel()" class="py-3.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-2xl flex items-center justify-center space-x-1 text-xs sm:text-sm shadow-sm tap-effect border border-gray-300">
+          <span>📥 Reporte Diario</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VISTA 2: MINISTERIO DE CONSOLIDACIÓN (NUEVOS + SEGUIMIENTO + EVENTOS)   -->
+    <!-- ======================================================================= -->
+    <main id="viewConsolidacion" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 flex-1">
+      <!-- Sub-navegación de Consolidación -->
+      <div class="bg-white rounded-2xl p-1.5 border border-gray-200 shadow-sm flex space-x-1.5 mb-3">
+        <button id="tabConsolSeguimiento" onclick="switchConsolTab('seguimiento')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-purple-700 text-white shadow tap-effect">
+          🤝 Seguimiento y Nuevos
+        </button>
+        <button id="tabConsolIntegracion" onclick="switchConsolTab('integracion')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-100 tap-effect">
+          🎉 Actividades Integración
+        </button>
+      </div>
+
+      <!-- SUB-VISTA A: SEGUIMIENTO -->
+      <div id="consolSubSeguimiento" class="space-y-3">
+        <!-- KPIs Consolidación -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-white rounded-2xl p-2.5 border border-purple-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-purple-600">Mostrando</p>
+            <p id="kpiConsolTotal" class="text-2xl font-black text-gray-900">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2.5 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Asistentes</p>
+            <p id="kpiConsolAsistentes" class="text-2xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2.5 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-blue-700">Est. 1N / Miembros</p>
+            <p id="kpiConsolAvance" class="text-2xl font-black text-blue-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2.5 border border-amber-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-amber-700">Visitas Pend.</p>
+            <p id="kpiConsolVisitas" class="text-2xl font-black text-amber-700">0</p>
+          </div>
+        </div>
+
+        <!-- Filtros Consolidación -->
+        <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm space-y-2">
+          <input type="text" id="consolSearchInput" oninput="renderConsolidacion()" placeholder="Buscar persona, teléfono o petición..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-purple-600">
+          <div class="grid grid-cols-3 gap-2">
+            <select id="consolFilterAnio" onchange="renderConsolidacion()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+              <option value="2026" selected>Año 2026</option>
+              <option value="2027">Año 2027</option>
+              <option value="2025">Año 2025</option>
+              <option value="2024">Año 2024</option>
+              <option value="TODOS">Todos los años</option>
+            </select>
+            <select id="consolFilterConsolidador" onchange="renderConsolidacion()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+              <option value="TODOS">Consolidador: Todos</option>
+              <option value="ANA">ANA</option>
+              <option value="EDUARDO">EDUARDO</option>
+              <option value="LIZ">LIZ</option>
+              <option value="SARA">SARA</option>
+              <option value="YANETH">YANETH</option>
+              <option value="YENNIFER">YENNIFER</option>
+            </select>
+            <select id="consolFilterSituacion" onchange="renderConsolidacion()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+              <option value="ACTIVOS" selected>Estado: Activos</option>
+              <option value="TODOS">Estado: Todos</option>
+              <option value="ASISTENTE">ASISTENTE</option>
+              <option value="ASISTENTE OCASIONAL">OCASIONAL</option>
+              <option value="ESTUDIANTE 1N">ESTUDIANTE 1N</option>
+              <option value="MIEMBRO">MIEMBRO</option>
+              <option value="CIERRE DE SEGUIMIENTO">CIERRE SEG.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Lista de tarjetas Consolidación -->
+        <div id="consolListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- SUB-VISTA B: ACTIVIDADES DE INTEGRACIÓN -->
+      <div id="consolSubIntegracion" class="hidden space-y-3">
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-white rounded-2xl p-2 border border-gray-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-gray-500">Invitados</p>
+            <p id="kpiIntTotal" class="text-xl font-black text-gray-900">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Asistirán</p>
+            <p id="kpiIntConf" class="text-xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2 border border-amber-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-amber-700">Niños</p>
+            <p id="kpiIntNinos" class="text-xl font-black text-amber-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-blue-700">Asistieron</p>
+            <p id="kpiIntAsist" class="text-xl font-black text-blue-700">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm flex flex-wrap gap-2 items-center">
+          <select id="intFilterResp" onchange="renderIntegracion()" class="flex-1 px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+            <option value="TODOS">Responsable: Todos</option>
+            <option value="ANA">ANA</option>
+            <option value="EDUARDO">EDUARDO</option>
+            <option value="LIZ">LIZ</option>
+            <option value="SARA">SARA</option>
+            <option value="YANETH">YANETH</option>
+            <option value="YENNIFER">YENNIFER</option>
+          </select>
+          <select id="intFilterConf" onchange="renderIntegracion()" class="flex-1 px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+            <option value="TODOS">Confirmación: Todas</option>
+            <option value="ASISTIRA">ASISTIRA</option>
+            <option value="SIN CONFIRMAR">SIN CONFIRMAR</option>
+            <option value="NO ASISTIRA">NO ASISTIRA</option>
+          </select>
+          <button onclick="openNewIntegracionModal()" class="px-3.5 py-2 bg-purple-700 text-white font-black text-xs rounded-xl shadow tap-effect">+ Invitado</button>
+        </div>
+
+        <div id="integracionListContainer" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE CONSOLIDACIÓN -->
+    <div id="consolidacionBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
+      <div class="max-w-4xl mx-auto flex items-center space-x-2">
+        <button onclick="openNewConsolidacionModal()" class="flex-1 bg-purple-700 hover:bg-purple-800 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
+          <span>➕ Registrar Persona Nueva (Consolidación + Padrón)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VISTA 3: PANEL EJECUTIVO MENSUAL DEL PASTOR                             -->
+    <!-- ======================================================================= -->
+    <main id="viewPastor" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 pb-8 flex-1 space-y-4">
+      <!-- Selector Mensual + Botón Exportar -->
+      <div class="bg-gradient-to-r from-vr-blue to-[#1c3d7a] text-white rounded-2xl p-4 shadow-lg border-b-4 border-vr-orange">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Informe Ejecutivo Mensual</p>
+            <h2 class="text-xl font-black">Panel Pastoral — Servicio &amp; Consolidación</h2>
+          </div>
+          <div class="flex items-center space-x-2">
+            <select id="pastorMonthSelect" onchange="renderPastorDashboard()" class="px-3 py-2 rounded-xl bg-white text-vr-blue font-black text-xs sm:text-sm shadow focus:outline-none">
+              <option value="2026-12" selected>Diciembre 2026</option>
+              <option value="2026-11">Noviembre 2026</option>
+              <option value="2026-ALL">Todo el Año 2026</option>
+              <option value="2027-01">Enero 2027</option>
+              <option value="2027-02">Febrero 2027</option>
+              <option value="2027-03">Marzo 2027</option>
+              <option value="2027-04">Abril 2027</option>
+              <option value="2027-05">Mayo 2027</option>
+              <option value="2027-06">Junio 2027</option>
+              <option value="2027-07">Julio 2027</option>
+              <option value="2027-08">Agosto 2027</option>
+              <option value="2027-09">Septiembre 2027</option>
+              <option value="2027-10">Octubre 2027</option>
+              <option value="2027-11">Noviembre 2027</option>
+              <option value="2027-12">Diciembre 2027</option>
+              <option value="2027-ALL">Todo el Año 2027</option>
+            </select>
+            <button onclick="exportPastorMonthlyExcel()" class="px-3.5 py-2 bg-vr-orange hover:bg-orange-600 text-white font-black text-xs sm:text-sm rounded-xl shadow tap-effect flex items-center space-x-1">
+              <span>📥</span><span>Informe Excel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas KPI Pastorales -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-green shadow-sm">
+          <p class="text-[10px] font-black uppercase text-gray-500">Prom. Asistencia</p>
+          <p id="pastorKpiAvgAtt" class="text-2xl font-black text-vr-green mt-0.5">0</p>
+          <p id="pastorKpiAvgPct" class="text-[11px] font-semibold text-gray-500">0% del padrón</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-blue shadow-sm">
+          <p class="text-[10px] font-black uppercase text-gray-500">Padrón Activo</p>
+          <p id="pastorKpiPadron" class="text-2xl font-black text-vr-blue mt-0.5">0</p>
+          <p id="pastorKpiSundays" class="text-[11px] font-semibold text-gray-500">0 domingos medidos</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border-l-4 border-purple-600 shadow-sm">
+          <p class="text-[10px] font-black uppercase text-gray-500">Nuevos Consolid.</p>
+          <p id="pastorKpiNewConsol" class="text-2xl font-black text-purple-700 mt-0.5">0</p>
+          <p id="pastorKpiRetencion" class="text-[11px] font-semibold text-gray-500">0 activos en proceso</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-orange shadow-sm">
+          <p class="text-[10px] font-black uppercase text-gray-500">Agenda Pastoral</p>
+          <p id="pastorKpiVisitas" class="text-2xl font-black text-vr-orange mt-0.5">0</p>
+          <p id="pastorKpiOracion" class="text-[11px] font-semibold text-gray-500">visitas · 0 peticiones</p>
+        </div>
+      </div>
+
+      <!-- Gráficas Interactivas (2x2) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2">📈 Asistencia Dominical (Servicio)</h3>
+          <div class="h-52"><canvas id="chartPastorAttendance"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2">👥 Distribución por Grupo Etario</h3>
+          <div class="h-52"><canvas id="chartPastorGroups"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-purple-700 mb-2">🤝 Situación Actual (Consolidación)</h3>
+          <div class="h-52"><canvas id="chartPastorSituacion"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-purple-700 mb-2">🧑‍🤝‍🧑 Consolidados Activos por Consolidador</h3>
+          <div class="h-52"><canvas id="chartPastorConsolidadores"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Agenda Pastoral: Visitas + Peticiones + Alertas de Ausencia -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏠 Visitas Pastorales Pendientes</h3>
+          <div id="pastorVisitasList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-purple-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-purple-800 mb-2">🙏 Peticiones de Oración Activas</h3>
+          <div id="pastorPeticionesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-red-200 shadow-sm">
+        <h3 class="text-xs font-black uppercase tracking-wider text-red-700 mb-1">⚠️ Alerta Pastoral: Consolidados Activos sin Asistencia Reciente</h3>
+        <p class="text-[11px] text-gray-500 mb-2.5">Personas en Consolidación (Asistente / Estudiante 1N) que no aparecen presentes en los últimos 2 domingos registrados</p>
+        <div id="pastorAlertasAusencia" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: REGISTRAR PERSONA NUEVA (CONSOLIDACIÓN -> AUTO PADRÓN + PRESENTE)  -->
+  <!-- ========================================================================= -->
+  <div id="newConsolidacionModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-purple-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-black">🤝 Registrar Persona Nueva</h2>
+          <p class="text-[11px] text-purple-200">Se guarda en Consolidación, Padrón de Servicio y Asistencia de hoy</p>
+        </div>
+        <button onclick="closeNewConsolidacionModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formNewConsolidacion" onsubmit="saveNewConsolidacion(event)" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
+          <input type="text" id="ncNombre" required placeholder="Ej. María Fernanda Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono / WhatsApp</label>
+            <input type="tel" id="ncTelefono" placeholder="Ej. 3123456789" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Fecha de Nacimiento</label>
+            <input type="date" id="ncFechaNac" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Género</label>
+            <select id="ncGenero" class="w-full px-2.5 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="FEMENINO">FEMENINO</option>
+              <option value="MASCULINO">MASCULINO</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Estado Civil</label>
+            <select id="ncEstadoCivil" class="w-full px-2.5 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="SOLTERO">SOLTERO(A)</option>
+              <option value="CASADO">CASADO(A)</option>
+              <option value="UNIÓN LIBRE">UNIÓN LIBRE</option>
+              <option value="DIVORCIADO">DIVORCIADO(A)</option>
+              <option value="VIUDO">VIUDO(A)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Horario</label>
+            <select id="ncHorario" class="w-full px-2.5 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="A CUALQUIER">CUALQUIER HORA</option>
+              <option value="MAÑANA">MAÑANA</option>
+              <option value="TARDE">TARDE</option>
+              <option value="NOCHE">NOCHE</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Dirección / Barrio</label>
+            <input type="text" id="ncDireccion" placeholder="Ej. Centro / El Pencil" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Municipio</label>
+            <input type="text" id="ncMunicipio" value="TABIO" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Consolidador Asignado *</label>
+            <select id="ncConsolidador" required class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="ANA">ANA</option>
+              <option value="EDUARDO">EDUARDO</option>
+              <option value="LIZ">LIZ</option>
+              <option value="SARA">SARA</option>
+              <option value="YANETH">YANETH</option>
+              <option value="YENNIFER">YENNIFER</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Motivo de Llegada</label>
+            <select id="ncMotivo" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="INVITACIÓN">INVITACIÓN</option>
+              <option value="UBICACIÓN">UBICACIÓN</option>
+              <option value="REDES SOCIALES">REDES SOCIALES</option>
+              <option value="OTROS">OTROS</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">¿Quién lo(a) invitó?</label>
+          <input type="text" id="ncQuienInvita" placeholder="Nombre de quien invitó (o N/A)" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">🙏 Petición de Oración</label>
+          <textarea id="ncPeticion" rows="2" placeholder="Ej. Salud familiar, empleo, restauración..." class="w-full px-3 py-2 border border-gray-300 rounded-xl"></textarea>
+        </div>
         <div class="pt-2 flex space-x-2">
-          <button type="button" onclick="closeNewMemberModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600 tap-effect">Cancelar</button>
-          <button type="submit" class="flex-1 py-2.5 bg-vr-orange hover:bg-orange-600 text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar y Asistir</button>
+          <button type="button" onclick="closeNewConsolidacionModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar y Registrar Hoy</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: ALERTAS Y PRÓXIMOS CUMPLEAÑOS -->
+  <!-- ========================================================================= -->
+  <!-- MODAL: EDITAR SEGUIMIENTO DE CONSOLIDACIÓN                                -->
+  <!-- ========================================================================= -->
+  <div id="editConsolidacionModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-vr-blue text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h2 id="ecTitleName" class="text-base font-black">Actualizar Seguimiento</h2>
+          <p class="text-[11px] text-blue-200">Los cambios se sincronizan directo con Google Drive</p>
+        </div>
+        <button onclick="closeEditConsolidacionModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formEditConsolidacion" onsubmit="saveEditConsolidacion(event)" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
+        <input type="hidden" id="ecId">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Situación en la Iglesia</label>
+            <select id="ecSituacion" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="ASISTENTE">ASISTENTE</option>
+              <option value="ASISTENTE OCASIONAL">ASISTENTE OCASIONAL</option>
+              <option value="ESTUDIANTE 1N">ESTUDIANTE 1N</option>
+              <option value="MIEMBRO">MIEMBRO</option>
+              <option value="CIERRE DE SEGUIMIENTO">CIERRE DE SEGUIMIENTO</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Consolidador</label>
+            <select id="ecConsolidador" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="ANA">ANA</option>
+              <option value="EDUARDO">EDUARDO</option>
+              <option value="LIZ">LIZ</option>
+              <option value="SARA">SARA</option>
+              <option value="YANETH">YANETH</option>
+              <option value="YENNIFER">YENNIFER</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono</label>
+            <input type="tel" id="ecTelefono" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Fecha de Seguimiento</label>
+            <input type="date" id="ecFechaSeg" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📝 Nota de Seguimiento</label>
+          <textarea id="ecSeguimiento" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">🏠 Visita Pastoral</label>
+          <input type="text" id="ecVisita" placeholder="Ej. N/A, PENDIENTE POR PROGRAMAR, VISITA PASTORAL, REALIZADA..." class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">🙏 Petición de Oración</label>
+          <textarea id="ecPeticion" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl"></textarea>
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeEditConsolidacionModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-blue hover:bg-blue-900 text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: AGREGAR INVITADO A ACTIVIDAD DE INTEGRACIÓN                        -->
+  <!-- ========================================================================= -->
+  <div id="newIntegracionModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b">
+        <h2 class="text-base font-black text-purple-800">🎉 Agregar Invitado a Integración</h2>
+        <button onclick="closeNewIntegracionModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+      </div>
+      <form id="formNewIntegracion" onsubmit="saveNewIntegracion(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombre del Invitado *</label>
+          <input type="text" id="niInvitado" required class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono</label>
+            <input type="tel" id="niTelefono" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Responsable</label>
+            <select id="niResp" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="ANA">ANA</option>
+              <option value="EDUARDO">EDUARDO</option>
+              <option value="LIZ">LIZ</option>
+              <option value="SARA">SARA</option>
+              <option value="YANETH">YANETH</option>
+              <option value="YENNIFER">YENNIFER</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Confirmación</label>
+            <select id="niConf" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="ASISTIRA">ASISTIRA</option>
+              <option value="SIN CONFIRMAR">SIN CONFIRMAR</option>
+              <option value="NO ASISTIRA">NO ASISTIRA</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Cant. Niños</label>
+            <input type="number" id="niNinos" min="0" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Edades de Niños (opcional)</label>
+          <input type="text" id="niEdades" placeholder="Ej. 5 y 9 años" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewIntegracionModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-purple-700 text-white rounded-xl font-black text-xs shadow tap-effect">✓ Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ALERTAS Y PRÓXIMOS CUMPLEAÑOS                                      -->
+  <!-- ========================================================================= -->
   <div id="birthdaysModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-vr-blue text-white px-5 py-4 flex items-center justify-between border-b-2 border-vr-orange">
@@ -281,31 +711,20 @@
         </div>
         <button onclick="closeBirthdaysModal()" class="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10">✕</button>
       </div>
-
       <div class="p-4 overflow-y-auto space-y-4 flex-1">
-        <!-- Hoy -->
         <div>
-          <h3 class="text-xs font-black uppercase tracking-wider text-vr-orange mb-2 flex items-center space-x-1">
-            <span>🎉</span><span>Cumpleañeros de Hoy</span>
-          </h3>
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-orange mb-2 flex items-center space-x-1"><span>🎉</span><span>Cumpleañeros de Hoy</span></h3>
           <div id="birthdaysModalTodayList" class="space-y-2"></div>
         </div>
-
-        <!-- Próximos 30 días -->
         <div>
-          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2 flex items-center space-x-1">
-            <span>📅</span><span>Próximos Cumpleaños (30 días)</span>
-          </h3>
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2 flex items-center space-x-1"><span>📅</span><span>Próximos Cumpleaños (30 días)</span></h3>
           <div id="birthdaysModalUpcomingList" class="space-y-2"></div>
         </div>
-
-        <!-- Vista previa del mensaje -->
         <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
           <p class="text-[11px] font-black uppercase tracking-wider text-emerald-800 mb-1">💬 Mensaje que se envía por WhatsApp:</p>
           <p id="birthdayMessagePreview" class="text-xs text-gray-700 whitespace-pre-line leading-relaxed"></p>
         </div>
       </div>
-
       <div class="p-3 bg-gray-50 border-t border-gray-200">
         <button type="button" onclick="closeBirthdaysModal()" class="w-full py-2.5 bg-vr-blue text-white rounded-xl font-bold text-xs shadow tap-effect">Cerrar</button>
       </div>
@@ -313,6 +732,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=3.5"></script>
+  <script src="app.js?v=4.0"></script>
+  <script src="modules.js?v=4.0"></script>
 </body>
 </html>

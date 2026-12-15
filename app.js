@@ -62,10 +62,18 @@ async function manualSyncFromCloud() {
         if (data.attendance) {
           applyCloudAttendance(data.attendance);
         }
+        if (Array.isArray(data.consolidacion) && typeof applyCloudConsolidacion === "function") {
+          applyCloudConsolidacion(data.consolidacion);
+        }
+        if (Array.isArray(data.integracion) && typeof applyCloudIntegracion === "function") {
+          applyCloudIntegracion(data.integracion);
+        }
         saveMembers();
         renderApp();
+        if (typeof onCloudDataUpdated === "function") onCloudDataUpdated();
         const syncedDays = data.attendance ? Object.keys(data.attendance).length : 0;
-        alert("✅ ¡Sincronización exitosa!\n\nSe cargaron " + members.length + " miembros" + (syncedDays > 0 ? " y la asistencia de " + syncedDays + " domingo(s)" : "") + " directamente desde Google Drive.");
+        const consolCount = Array.isArray(data.consolidacion) ? data.consolidacion.length : 0;
+        alert("✅ ¡Sincronización exitosa!\n\n• Miembros: " + members.length + (syncedDays > 0 ? "\n• Domingos con asistencia: " + syncedDays : "") + (consolCount > 0 ? "\n• Registros Consolidación: " + consolCount : ""));
         return;
       }
     }
@@ -294,9 +302,16 @@ async function syncMembersFromCloud() {
       if (data.attendance) {
         applyCloudAttendance(data.attendance);
       }
+      if (Array.isArray(data.consolidacion) && typeof applyCloudConsolidacion === "function") {
+        applyCloudConsolidacion(data.consolidacion);
+      }
+      if (Array.isArray(data.integracion) && typeof applyCloudIntegracion === "function") {
+        applyCloudIntegracion(data.integracion);
+      }
       saveMembers();
       renderApp();
-      console.log("✅ Directorio y asistencias sincronizados desde Google Drive:", members.length);
+      if (typeof onCloudDataUpdated === "function") onCloudDataUpdated();
+      console.log("✅ Directorio, asistencias y consolidación sincronizados desde Google Drive:", members.length);
     }
   } catch (err) {
     console.warn("Aviso: usando miembros locales por conexion:", err);
