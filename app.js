@@ -1084,7 +1084,7 @@ function getFirstNameCapitalized(fullName) {
 function buildChurchBirthdayMessage(fullName) {
   const firstName = getFirstNameCapitalized(fullName);
   return `¡Feliz cumpleaños, ${firstName}! 🎂🎉\n\n` +
-    `Desde tu familia en la Iglesia Cristiana Vidas Restauradas – Sede Tabio (Asambleas de Dios) damos gracias a Dios por tu vida en este día tan especial. Oramos para que este nuevo año esté lleno de Su presencia, salud, paz y nuevas fuerzas.\n\n` +
+    `Desde tu familia en la Iglesia Cristiana Vidas Restauradas – Sede Tabio damos gracias a Dios por tu vida en este día tan especial. Oramos para que este nuevo año esté lleno de Su presencia, salud, paz y nuevas fuerzas.\n\n` +
     `"El Señor te bendiga y te guarde; el Señor te mire con agrado y te extienda su amor; el Señor te muestre su favor y te conceda la paz."\n` +
     `— Números 6:24-26 📖✨\n\n` +
     `¡Te enviamos un fuerte abrazo y las más ricas bendiciones de Dios! 🙏💛`;
