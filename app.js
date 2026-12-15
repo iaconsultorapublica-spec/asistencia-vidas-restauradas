@@ -541,12 +541,12 @@ function renderApp() {
     const safeName = m.nombre.replace(/'/g, "\\'");
     return `
       <div id="member-card-${m.id}" class="p-3 rounded-2xl border ${cardBg} shadow-sm flex items-center justify-between transition-all">
-        <div class="flex-1 pr-2">
+        <div onclick="openPersonProfile('${safeName}', ${m.id})" class="flex-1 pr-2 cursor-pointer group" title="Toca para ver el informe completo de esta persona">
           <div class="flex items-center space-x-1.5 mb-0.5">
             <span class="text-xs font-black text-gray-400">#${m.id}</span>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${groupBadgeClass}">${m.grupo}</span>
           </div>
-          <p class="font-black text-base sm:text-lg text-gray-900 leading-snug tracking-tight">${m.nombre}</p>
+          <p class="font-black text-base sm:text-lg text-gray-900 group-hover:text-vr-blue group-hover:underline leading-snug tracking-tight">${m.nombre}</p>
           ${m.telefono ? `<p class="text-xs sm:text-sm text-gray-500 mt-0.5 font-medium">📱 ${m.telefono}</p>` : ''}
         </div>
         <div class="flex items-center space-x-1">

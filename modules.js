@@ -283,6 +283,7 @@ function renderConsolidacion() {
       ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800">🏠 Visita Pend.</span>`
       : "";
 
+    const safeConsolName = String(r.nombre || "").replace(/'/g, "\\'");
     return `
       <div class="bg-white rounded-2xl p-3.5 border border-gray-200 shadow-sm space-y-2">
         <div class="flex items-start justify-between gap-2">
@@ -293,7 +294,7 @@ function renderConsolidacion() {
               <span class="text-[10px] font-bold text-gray-400">${r.mes || ""} ${r.anio || ""}</span>
               ${visitaTag}
             </div>
-            <h3 class="font-black text-base text-gray-900 leading-tight">${r.nombre}</h3>
+            <h3 onclick="openPersonProfile('${safeConsolName}')" class="font-black text-base text-gray-900 hover:text-vr-vino hover:underline cursor-pointer leading-tight" title="Toca para ver el informe completo">${r.nombre}</h3>
             <p class="text-xs text-gray-500 mt-0.5">
               ${r.telefono ? `📱 ${r.telefono}` : "Sin teléfono"}
               ${r.municipio ? ` · 📍 ${r.municipio}` : ""}
@@ -482,7 +483,7 @@ function renderIntegracion() {
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">👤 ${r.responsable}</span>
             ${r.cant_ninos > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">👶 ${r.cant_ninos} niño(s) ${r.edades_ninos ? `(${r.edades_ninos})` : ""}</span>` : ""}
           </div>
-          <p class="font-black text-sm text-gray-900 truncate">${r.invitado}</p>
+          <p onclick="openPersonProfile('${String(r.invitado || "").replace(/'/g, "\\'")}')" class="font-black text-sm text-gray-900 hover:text-vr-vino hover:underline cursor-pointer truncate" title="Ver informe completo">${r.invitado}</p>
           ${r.telefono ? `<p class="text-[11px] text-gray-500">📱 ${r.telefono}</p>` : ""}
         </div>
         <button onclick="toggleIntegracionAsistencia(${r.id})" class="tap-effect px-3 py-2 rounded-xl font-black text-xs flex-shrink-0 ${r.asistencia ? 'bg-vr-green text-white shadow' : 'bg-gray-100 text-gray-600 border border-gray-300'}">
@@ -863,8 +864,8 @@ function renderPastorConsolidacion() {
   document.getElementById("pastorVisitasList").innerHTML = visitasPendientes.length === 0
     ? `<p class="text-xs text-gray-500">No hay visitas pastorales pendientes.</p>`
     : visitasPendientes.map(r => `
-      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
-        <div class="flex justify-between font-black text-gray-900"><span>${r.nombre}</span><span class="text-amber-800">👤 ${r.consolidador}</span></div>
+      <div onclick="openPersonProfile('${String(r.nombre || "").replace(/'/g, "\\'")}')" class="cursor-pointer hover:border-amber-400 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs transition">
+        <div class="flex justify-between font-black text-gray-900"><span class="hover:underline">${r.nombre}</span><span class="text-amber-800">👤 ${r.consolidador}</span></div>
         <p class="text-gray-600 mt-0.5">📱 ${r.telefono || "Sin tel."} ${r.direccion ? `· 📍 ${r.direccion}` : ""}</p>
         <p class="text-amber-900 mt-0.5 font-semibold">${r.visita !== "N/A" ? r.visita : r.seguimiento}</p>
       </div>
@@ -873,8 +874,8 @@ function renderPastorConsolidacion() {
   document.getElementById("pastorPeticionesList").innerHTML = peticionesActivas.length === 0
     ? `<p class="text-xs text-gray-500">No hay peticiones registradas en este periodo.</p>`
     : peticionesActivas.slice(0, 30).map(r => `
-      <div class="p-2.5 rounded-xl bg-[#F6E9E9]/80 border border-vr-vino/20 text-xs">
-        <div class="flex justify-between font-black text-vr-blue"><span>${r.nombre}</span><span class="text-[10px] font-bold text-vr-vino">${r.mes} ${r.anio}</span></div>
+      <div onclick="openPersonProfile('${String(r.nombre || "").replace(/'/g, "\\'")}')" class="cursor-pointer hover:border-vr-vino p-2.5 rounded-xl bg-[#F6E9E9]/80 border border-vr-vino/20 text-xs transition">
+        <div class="flex justify-between font-black text-vr-blue"><span class="hover:underline">${r.nombre}</span><span class="text-[10px] font-bold text-vr-vino">${r.mes} ${r.anio}</span></div>
         <p class="text-gray-700 mt-0.5">🙏 ${r.peticion_oracion}</p>
       </div>
     `).join("");
@@ -889,8 +890,8 @@ function renderPastorConsolidacion() {
       const info = getAttendanceCrossInfo(r.nombre);
       return `
         <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs flex justify-between items-center gap-2">
-          <div class="min-w-0">
-            <p class="font-black text-gray-900 truncate">${r.nombre}</p>
+          <div onclick="openPersonProfile('${String(r.nombre || "").replace(/'/g, "\\'")}')" class="min-w-0 cursor-pointer flex-1">
+            <p class="font-black text-gray-900 hover:underline truncate">${r.nombre}</p>
             <p class="text-red-700 font-semibold">${info.missedRecent} dom. ausente · 👤 ${r.consolidador}</p>
           </div>
           ${r.telefono ? `<a href="https://wa.me/${formatColombiaWhatsAppPhone(r.telefono)}" target="_blank" class="px-2 py-1 rounded-lg bg-[#25D366] text-white font-black text-[10px] flex-shrink-0">💬</a>` : ""}
@@ -940,4 +941,184 @@ function exportPastorMonthlyExcel() {
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(consolRows), "Consolidacion_Completa");
 
   XLSX.writeFile(wb, `Informe_Pastoral_VidasRestauradas_${getTodayDateKey()}.xlsx`);
+}
+
+// =============================================================================
+// 4. INFORME INDIVIDUAL COMPLETO DE LA PERSONA (DISPONIBLE EN TODOS LOS ROLES)
+// =============================================================================
+let lastProfileSummaryText = "";
+
+function findMatchingConsolidacionByName(rawName) {
+  const target = normalizeText(rawName);
+  if (!target) return null;
+  // Priorizar coincidencia exacta más reciente
+  const sorted = [...consolidacionRecords].sort((a, b) => Number(b.id) - Number(a.id));
+  let found = sorted.find(r => normalizeText(r.nombre) === target);
+  if (found) return found;
+  const tokens = target.split(/\s+/).filter(Boolean);
+  if (tokens.length >= 2) {
+    const prefix = tokens[0] + " " + tokens[1];
+    found = sorted.find(r => {
+      const rn = normalizeText(r.nombre);
+      return rn.startsWith(prefix) || target.startsWith(rn);
+    });
+  }
+  return found || null;
+}
+
+function findMatchingIntegracionByName(rawName) {
+  const target = normalizeText(rawName);
+  if (!target) return [];
+  const tokens = target.split(/\s+/).filter(Boolean);
+  const prefix = tokens.length >= 2 ? tokens[0] + " " + tokens[1] : target;
+  return integracionRecords.filter(r => {
+    const rn = normalizeText(r.invitado);
+    return rn === target || (tokens.length >= 2 && (rn.startsWith(prefix) || target.startsWith(rn)));
+  });
+}
+
+function openPersonProfile(rawName, memberIdOpt) {
+  const member = (memberIdOpt ? members.find(m => Number(m.id) === Number(memberIdOpt)) : null) || findMatchingMemberByName(rawName);
+  const consol = findMatchingConsolidacionByName(member ? member.nombre : rawName);
+  const integList = findMatchingIntegracionByName(member ? member.nombre : rawName);
+
+  const displayName = (member && member.nombre) || (consol && consol.nombre) || String(rawName || "").toUpperCase();
+  const phone = (member && member.telefono) || (consol && consol.telefono) || "";
+  const birthDate = (member && member.fecha_nacimiento) || (consol && consol.fecha_nacimiento) || "";
+  const age = (member && member.edad) || (consol && consol.edad) || "";
+  const group = (member && member.grupo) || "";
+  const gender = (consol && consol.genero) || (member && member.genero === "F" ? "FEMENINO" : (member && member.genero === "M" ? "MASCULINO" : ""));
+
+  document.getElementById("ppName").textContent = displayName;
+
+  // Badges en cabecera
+  const badges = [];
+  if (member) badges.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-white/20 text-white">Padrón #${member.id}</span>`);
+  if (group) badges.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-400/40">${group}</span>`);
+  if (consol && consol.situacion) badges.push(`<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-vino text-white border border-rose-300/40">${consol.situacion}</span>`);
+  document.getElementById("ppBadges").innerHTML = badges.join("");
+
+  // Historial de asistencia por domingo
+  const recordedSundays = getSortedRecordedSundays();
+  let attendedCount = 0;
+  let lastSeen = null;
+  const sundayPills = recordedSundays.map(d => {
+    const present = !!(member && attendance[d] && attendance[d][member.id]);
+    if (present) {
+      attendedCount++;
+      lastSeen = d;
+    }
+    return `<span class="px-2 py-1 rounded-lg text-[11px] font-bold ${present ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-gray-100 text-gray-400 border border-gray-200'}">${present ? '✓' : '○'} ${formatDateShortES(d)}</span>`;
+  }).join("");
+  const attPct = recordedSundays.length > 0 ? ((attendedCount / recordedSundays.length) * 100).toFixed(0) : "0";
+
+  // Cuerpo del informe
+  let bodyHTML = `
+    <div class="bg-white rounded-2xl p-3.5 border border-gray-200 shadow-sm space-y-1.5">
+      <h3 class="text-[11px] font-black uppercase tracking-wider text-vr-blue">👤 Datos Personales</h3>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+        <div><span class="text-gray-400 font-bold">Teléfono:</span> <strong class="text-gray-800">${phone || "No registrado"}</strong></div>
+        <div><span class="text-gray-400 font-bold">Género:</span> <strong class="text-gray-800">${gender || "—"}</strong></div>
+        <div><span class="text-gray-400 font-bold">Nacimiento:</span> <strong class="text-gray-800">${birthDate || "—"}</strong></div>
+        <div><span class="text-gray-400 font-bold">Edad:</span> <strong class="text-gray-800">${age ? age + " años" : "—"}</strong></div>
+        ${consol && consol.estado_civil ? `<div><span class="text-gray-400 font-bold">Estado Civil:</span> <strong class="text-gray-800">${consol.estado_civil}</strong></div>` : ""}
+        ${consol && consol.horario ? `<div><span class="text-gray-400 font-bold">Horario:</span> <strong class="text-gray-800">${consol.horario}</strong></div>` : ""}
+        ${consol && (consol.direccion || consol.municipio) ? `<div class="col-span-2"><span class="text-gray-400 font-bold">Ubicación:</span> <strong class="text-gray-800">${[consol.direccion, consol.municipio].filter(Boolean).join(" · ")}</strong></div>` : ""}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[11px] font-black uppercase tracking-wider text-emerald-800">📅 Asistencia Dominical (Servicio)</h3>
+        <span class="text-xs font-black text-emerald-700">${attendedCount}/${recordedSundays.length} (${attPct}%)</span>
+      </div>
+      ${member ? `
+        <p class="text-xs text-gray-600">Última asistencia registrada: <strong class="text-gray-900">${lastSeen ? formatDateShortES(lastSeen) : "Sin registros aún"}</strong></p>
+        <div class="flex flex-wrap gap-1.5">${sundayPills || '<span class="text-xs text-gray-400">Sin domingos registrados</span>'}</div>
+      ` : `<p class="text-xs text-gray-500">Esta persona aún no está en el Padrón activo de Servicio.</p>`}
+    </div>
+  `;
+
+  if (consol) {
+    bodyHTML += `
+      <div class="bg-white rounded-2xl p-3.5 border border-vr-vino/30 shadow-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[11px] font-black uppercase tracking-wider text-vr-vino">🤝 Proceso de Consolidación</h3>
+          <span class="text-[11px] font-bold text-gray-500">${consol.mes || ""} ${consol.anio || ""}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <div><span class="text-gray-400 font-bold">Consolidador:</span> <strong class="text-gray-900">${consol.consolidador || "—"}</strong></div>
+          <div><span class="text-gray-400 font-bold">Situación:</span> <strong class="text-vr-vino">${consol.situacion || "—"}</strong></div>
+          <div><span class="text-gray-400 font-bold">Llegada:</span> <strong class="text-gray-800">${consol.motivo_llegada || "—"}</strong></div>
+          <div><span class="text-gray-400 font-bold">Invitado por:</span> <strong class="text-gray-800">${consol.quien_invita || "—"}</strong></div>
+        </div>
+        ${consol.peticion_oracion ? `<div class="bg-[#F6E9E9]/80 border border-vr-vino/20 rounded-xl p-2 text-xs text-[#4A1E1E]"><strong>🙏 Petición de oración:</strong> ${consol.peticion_oracion}</div>` : ""}
+        ${consol.seguimiento ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs text-gray-700"><strong>📝 Último seguimiento${consol.fecha_seguimiento ? ` (${consol.fecha_seguimiento})` : ""}:</strong> ${consol.seguimiento}</div>` : ""}
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-xs text-amber-900"><strong>🏠 Visita Pastoral:</strong> ${consol.visita || "N/A"}</div>
+      </div>
+    `;
+  } else {
+    bodyHTML += `
+      <div class="bg-white rounded-2xl p-3 border border-gray-200 text-xs text-gray-500">
+        🤝 Sin registro histórico en el Ministerio de Consolidación (miembro antiguo o anterior a 2024).
+      </div>
+    `;
+  }
+
+  if (integList.length > 0) {
+    bodyHTML += `
+      <div class="bg-white rounded-2xl p-3.5 border border-blue-200 shadow-sm space-y-1.5">
+        <h3 class="text-[11px] font-black uppercase tracking-wider text-vr-blue">🎉 Actividades de Integración</h3>
+        ${integList.map(it => `
+          <div class="text-xs text-gray-700 bg-blue-50/60 rounded-xl p-2 border border-blue-100">
+            <strong>${it.evento}</strong> · Confirmación: <strong>${it.confirmacion}</strong> · Asistió: <strong>${it.asistencia ? "SÍ" : "NO"}</strong>
+            ${it.cant_ninos > 0 ? ` · Niños: ${it.cant_ninos} ${it.edades_ninos ? `(${it.edades_ninos})` : ""}` : ""}
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  document.getElementById("ppBody").innerHTML = bodyHTML;
+
+  // Texto limpio para copiar/compartir
+  lastProfileSummaryText =
+    `📋 *INFORME INDIVIDUAL — VIDAS RESTAURADAS TABIO*\n` +
+    `👤 *${displayName}*\n` +
+    (phone ? `📱 Teléfono: ${phone}\n` : "") +
+    (group ? `👥 Grupo: ${group}${age ? ` (${age} años)` : ""}\n` : "") +
+    `📅 Asistencia: ${attendedCount}/${recordedSundays.length} domingos (${attPct}%)${lastSeen ? ` · Última: ${formatDateShortES(lastSeen)}` : ""}\n` +
+    (consol ? `🤝 Consolidación: ${consol.situacion || "—"} · Consolidador: ${consol.consolidador || "—"}\n` : "") +
+    (consol && consol.peticion_oracion ? `🙏 Oración: ${consol.peticion_oracion}\n` : "") +
+    (consol && consol.seguimiento ? `📝 Seguimiento: ${consol.seguimiento}\n` : "") +
+    (consol && consol.visita && consol.visita !== "N/A" ? `🏠 Visita: ${consol.visita}\n` : "");
+
+  // Botones de acción
+  const phoneClean = formatColombiaWhatsAppPhone(phone);
+  let actionsHTML = "";
+  if (phoneClean) {
+    actionsHTML += `<a href="https://wa.me/${phoneClean}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-3 bg-[#25D366] text-white font-black text-xs rounded-xl text-center shadow tap-effect">💬 WhatsApp</a>`;
+  }
+  actionsHTML += `<button onclick="copyPersonProfileSummary()" class="flex-1 py-2.5 px-3 bg-vr-blue text-white font-black text-xs rounded-xl shadow tap-effect">📋 Copiar Informe</button>`;
+  if (consol) {
+    actionsHTML += `<button onclick="closePersonProfile(); openEditConsolidacionModal(${consol.id});" class="py-2.5 px-3 bg-vr-vino text-white font-black text-xs rounded-xl shadow tap-effect">✏️ Editar</button>`;
+  }
+  document.getElementById("ppActions").innerHTML = actionsHTML;
+
+  document.getElementById("personProfileModal").classList.remove("hidden");
+}
+
+function closePersonProfile() {
+  document.getElementById("personProfileModal").classList.add("hidden");
+}
+
+function copyPersonProfileSummary() {
+  if (!lastProfileSummaryText) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastProfileSummaryText).then(() => {
+      alert("✅ Informe copiado. Ya puedes pegarlo en WhatsApp o donde necesites.");
+    }).catch(() => prompt("Copia el informe:", lastProfileSummaryText));
+  } else {
+    prompt("Copia el informe:", lastProfileSummaryText);
+  }
 }
