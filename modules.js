@@ -4,9 +4,10 @@
 // =============================================================================
 
 let currentRole = null; // 'servicio' | 'consolidacion' | 'pastor'
+let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion'
 let consolidacionRecords = [];
 let integracionRecords = [];
-let pastorCharts = { attendance: null, groups: null, situacion: null, consolidadores: null };
+let pastorCharts = { attendance: null, groups: null, situacion: null, consolidadores: null, monthlyNew: null };
 
 const MESES_ES_UPPER = ["", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -90,7 +91,11 @@ function enterRole(role) {
   } else if (role === "pastor") {
     badge.textContent = "Pastor";
     document.getElementById("viewPastor").classList.remove("hidden");
-    renderPastorDashboard();
+    currentPastorView = "home";
+    backToPastorHome();
+    if (consolidacionRecords.length === 0 || getSortedRecordedSundays().length === 0) {
+      syncMembersFromCloud();
+    }
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -533,79 +538,133 @@ function saveNewIntegracion(e) {
 }
 
 // =============================================================================
-// 3. PANEL EJECUTIVO MENSUAL DEL PASTOR
+// 3. PANEL EJECUTIVO DEL PASTOR (2 TARJETAS + INFORMES DETALLADOS ESCRITOS)
 // =============================================================================
-function getPastorFilterScope() {
-  const val = document.getElementById("pastorMonthSelect")?.value || "2026-12";
-  const [yearStr, monthPart] = val.split("-");
-  const isAllYear = monthPart === "ALL";
-  const monthNum = isAllYear ? null : parseInt(monthPart, 10);
-  const monthName = isAllYear ? null : MESES_ES_UPPER[monthNum];
-  return { val, yearStr, isAllYear, monthNum, monthName };
+function backToPastorHome() {
+  currentPastorView = "home";
+  document.getElementById("pastorHomeCards").classList.remove("hidden");
+  document.getElementById("pastorDetailServicio").classList.add("hidden");
+  document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
+  renderPastorHomeCards();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openPastorMinistry(ministry) {
+  currentPastorView = ministry;
+  document.getElementById("pastorHomeCards").classList.add("hidden");
+  if (ministry === "servicio") {
+    document.getElementById("pastorDetailServicio").classList.remove("hidden");
+    document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
+    renderPastorServicio();
+  } else {
+    document.getElementById("pastorDetailConsolidacion").classList.remove("hidden");
+    document.getElementById("pastorDetailServicio").classList.add("hidden");
+    renderPastorConsolidacion();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderPastorDashboard() {
-  const scope = getPastorFilterScope();
+  renderPastorHomeCards();
+  if (currentPastorView === "servicio") renderPastorServicio();
+  else if (currentPastorView === "consolidacion") renderPastorConsolidacion();
+}
+
+function renderPastorHomeCards() {
   const totalPadron = members.length;
-
-  // 1. Filtrar domingos de Servicio del periodo seleccionado
-  const recordedSundays = getSortedRecordedSundays().filter(d => {
-    if (!d.startsWith(scope.yearStr + "-")) return false;
-    if (!scope.isAllYear && !d.startsWith(scope.val + "-")) return false;
-    return true;
-  });
-
-  const sundayCounts = recordedSundays.map(d => {
+  const recorded = getSortedRecordedSundays();
+  const counts = recorded.map(d => {
     const map = attendance[d] || {};
     let c = 0;
     members.forEach(m => { if (map[m.id]) c++; });
-    return { dateId: d, label: formatDateShortES(d), count: c };
+    return c;
   });
+  const lastCount = counts.length > 0 ? counts[counts.length - 1] : 0;
+  const avgCount = counts.length > 0 ? Math.round(counts.reduce((a, b) => a + b, 0) / counts.length) : 0;
+  const avgPct = totalPadron > 0 ? ((avgCount / totalPadron) * 100).toFixed(1) : "0.0";
 
-  const avgAtt = sundayCounts.length > 0
-    ? Math.round(sundayCounts.reduce((a, b) => a + b.count, 0) / sundayCounts.length)
-    : 0;
-  const avgPct = totalPadron > 0 ? ((avgAtt / totalPadron) * 100).toFixed(1) : "0.0";
+  document.getElementById("cardServPadron").textContent = totalPadron;
+  document.getElementById("cardServLast").textContent = lastCount;
+  document.getElementById("cardServAvg").textContent = avgPct + "%";
 
-  // 2. Filtrar Consolidación del periodo (y del año)
-  const consolYear = consolidacionRecords.filter(r => String(r.anio) === scope.yearStr);
-  const consolPeriod = scope.isAllYear
-    ? consolYear
-    : consolYear.filter(r => String(r.mes || "").toUpperCase() === scope.monthName);
-
-  const consolActiveYear = consolYear.filter(r => {
+  const consol2026 = consolidacionRecords.filter(r => String(r.anio) === "2026");
+  const activos2026 = consol2026.filter(r => {
     const s = String(r.situacion || "").toUpperCase();
     return s && !s.includes("CIERRE") && !s.includes("HIST");
   });
-
-  const visitasPendientes = consolidacionRecords.filter(r =>
+  const visitasPend = consolidacionRecords.filter(r =>
     !String(r.situacion || "").includes("CIERRE") && isVisitaPendiente(r.visita, r.seguimiento)
   );
-  const peticionesActivas = consolActiveYear.filter(r => {
-    const p = String(r.peticion_oracion || "").trim().toUpperCase();
-    return p && p !== "N/A" && p !== "NINGUNA" && p !== "SIN PETICIÓN" && p !== "-";
+
+  document.getElementById("cardConsolTotal").textContent = consol2026.length;
+  document.getElementById("cardConsolActivos").textContent = activos2026.length;
+  document.getElementById("cardConsolVisitas").textContent = visitasPend.length;
+}
+
+function renderPastorServicio() {
+  const periodVal = document.getElementById("pastorServPeriod")?.value || "2026-ALL";
+  const [yearStr, monthPart] = periodVal.split("-");
+  const isAllYear = monthPart === "ALL";
+  const totalPadron = members.length;
+
+  const recordedSundays = getSortedRecordedSundays().filter(d => {
+    if (!d.startsWith(yearStr + "-")) return false;
+    if (!isAllYear && !d.startsWith(periodVal + "-")) return false;
+    return true;
   });
 
-  // Actualizar KPIs Pastorales
-  document.getElementById("pastorKpiAvgAtt").textContent = avgAtt;
-  document.getElementById("pastorKpiAvgPct").textContent = `${avgPct}% del padrón`;
-  document.getElementById("pastorKpiPadron").textContent = totalPadron;
-  document.getElementById("pastorKpiSundays").textContent = `${sundayCounts.length} domingo(s) con datos`;
-  document.getElementById("pastorKpiNewConsol").textContent = consolPeriod.length;
-  document.getElementById("pastorKpiRetencion").textContent = `${consolActiveYear.length} activos en ${scope.yearStr}`;
-  document.getElementById("pastorKpiVisitas").textContent = visitasPendientes.length;
-  document.getElementById("pastorKpiOracion").textContent = `visitas · ${peticionesActivas.length} peticiones`;
+  const sundayStats = recordedSundays.map(d => {
+    const map = attendance[d] || {};
+    let c = 0;
+    members.forEach(m => { if (map[m.id]) c++; });
+    const pct = totalPadron > 0 ? ((c / totalPadron) * 100).toFixed(1) : "0.0";
+    return { dateId: d, label: formatDateShortES(d), count: c, absent: Math.max(0, totalPadron - c), pct };
+  });
 
-  // --- GRÁFICA 1: Asistencia Dominical ---
+  const avgAtt = sundayStats.length > 0 ? Math.round(sundayStats.reduce((a, b) => a + b.count, 0) / sundayStats.length) : 0;
+  const avgPct = totalPadron > 0 ? ((avgAtt / totalPadron) * 100).toFixed(1) : "0.0";
+  const maxObj = sundayStats.reduce((best, cur) => (!best || cur.count > best.count ? cur : best), null);
+
+  // Grupos etarios
+  const groupCounts = { "Niños (0 a 13)": 0, "Jóvenes (14 a 25)": 0, "Adultos (26 a 55)": 0, "Adultos Mayores (56+)": 0 };
+  members.forEach(m => {
+    const g = m.grupo || "";
+    if (g.includes("Niños")) groupCounts["Niños (0 a 13)"]++;
+    else if (g.includes("Jóvenes")) groupCounts["Jóvenes (14 a 25)"]++;
+    else if (g.includes("Mayores")) groupCounts["Adultos Mayores (56+)"]++;
+    else groupCounts["Adultos (26 a 55)"]++;
+  });
+  const topGroup = Object.entries(groupCounts).sort((a, b) => b[1] - a[1])[0];
+
+  // Informe escrito automático
+  const periodLabel = document.getElementById("pastorServPeriod")?.selectedOptions[0]?.textContent || periodVal;
+  let narrative = "";
+  if (sundayStats.length === 0) {
+    narrative = `En el periodo "${periodLabel}" aún no hay domingos con asistencia registrada en Drive. El padrón oficial actual cuenta con ${totalPadron} miembros activos.`;
+  } else {
+    narrative = `Durante ${periodLabel}, la iglesia cuenta con un padrón oficial de ${totalPadron} miembros. ` +
+      `Se han registrado ${sundayStats.length} domingo(s) de servicio, con un promedio de ${avgAtt} personas presentes por reunión (${avgPct}% del padrón). ` +
+      `El domingo de mayor asistencia fue el ${maxObj.label} con ${maxObj.count} asistentes (${maxObj.pct}%). ` +
+      `Por edades, el grupo predominante en la congregación es ${topGroup[0]} con ${topGroup[1]} personas (${totalPadron > 0 ? ((topGroup[1] / totalPadron) * 100).toFixed(1) : "0.0"}% del padrón).`;
+  }
+  document.getElementById("pastorServNarrative").textContent = narrative;
+
+  // KPIs
+  document.getElementById("pServKpiPadron").textContent = totalPadron;
+  document.getElementById("pServKpiAvg").textContent = avgAtt;
+  document.getElementById("pServKpiPct").textContent = avgPct + "%";
+  document.getElementById("pServKpiMax").textContent = maxObj ? maxObj.count : 0;
+
+  // Gráficas
   if (typeof Chart !== "undefined") {
     if (pastorCharts.attendance) pastorCharts.attendance.destroy();
     pastorCharts.attendance = new Chart(document.getElementById("chartPastorAttendance"), {
       type: "bar",
       data: {
-        labels: sundayCounts.length > 0 ? sundayCounts.map(s => s.label) : ["Sin registros"],
+        labels: sundayStats.length > 0 ? sundayStats.map(s => `${s.label} (${s.count})`) : ["Sin registros"],
         datasets: [{
           label: "Presentes",
-          data: sundayCounts.length > 0 ? sundayCounts.map(s => s.count) : [0],
+          data: sundayStats.length > 0 ? sundayStats.map(s => s.count) : [0],
           backgroundColor: "#236B2B",
           borderRadius: 8
         }]
@@ -613,20 +672,11 @@ function renderPastorDashboard() {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
 
-    // --- GRÁFICA 2: Grupos Etarios ---
-    const groupCounts = { "Niños": 0, "Jóvenes": 0, "Adultos": 0, "Mayores": 0 };
-    members.forEach(m => {
-      const g = m.grupo || "";
-      if (g.includes("Niños")) groupCounts["Niños"]++;
-      else if (g.includes("Jóvenes")) groupCounts["Jóvenes"]++;
-      else if (g.includes("Mayores")) groupCounts["Mayores"]++;
-      else groupCounts["Adultos"]++;
-    });
     if (pastorCharts.groups) pastorCharts.groups.destroy();
     pastorCharts.groups = new Chart(document.getElementById("chartPastorGroups"), {
       type: "doughnut",
       data: {
-        labels: Object.keys(groupCounts),
+        labels: Object.entries(groupCounts).map(([k, v]) => `${k.split(" ")[0]}: ${v}`),
         datasets: [{
           data: Object.values(groupCounts),
           backgroundColor: ["#F59E0B", "#3B82F6", "#10B981", "#8B5CF6"]
@@ -634,57 +684,183 @@ function renderPastorDashboard() {
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
     });
+  }
 
-    // --- GRÁFICA 3: Situación Consolidación ---
-    const sitCounts = { "ASISTENTE": 0, "OCASIONAL": 0, "ESTUDIANTE 1N": 0, "MIEMBRO": 0, "CIERRE": 0 };
-    consolYear.forEach(r => {
+  // Tablas
+  document.getElementById("pastorServTableSundays").innerHTML = sundayStats.length === 0
+    ? `<p class="text-gray-500">Sin registros en este periodo.</p>`
+    : `<table class="w-full text-left border-collapse">
+        <thead><tr class="bg-vr-blue text-white"><th class="p-2 rounded-tl-lg">Domingo</th><th class="p-2 text-center">Presentes</th><th class="p-2 text-center">Ausentes</th><th class="p-2 text-right rounded-tr-lg">%</th></tr></thead>
+        <tbody class="divide-y divide-gray-100">${sundayStats.map(s => `
+          <tr class="hover:bg-gray-50"><td class="p-2 font-bold">${s.label}</td><td class="p-2 text-center font-black text-emerald-700">${s.count}</td><td class="p-2 text-center text-gray-500">${s.absent}</td><td class="p-2 text-right font-black text-vr-blue">${s.pct}%</td></tr>
+        `).join("")}</tbody>
+      </table>`;
+
+  document.getElementById("pastorServTableGroups").innerHTML = `<table class="w-full text-left border-collapse">
+    <thead><tr class="bg-vr-blue text-white"><th class="p-2 rounded-tl-lg">Grupo Etario</th><th class="p-2 text-center">Personas</th><th class="p-2 text-right rounded-tr-lg">% Padrón</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">${Object.entries(groupCounts).map(([g, c]) => `
+      <tr class="hover:bg-gray-50"><td class="p-2 font-bold">${g}</td><td class="p-2 text-center font-black text-vr-blue">${c}</td><td class="p-2 text-right font-bold text-gray-600">${totalPadron > 0 ? ((c / totalPadron) * 100).toFixed(1) : "0.0"}%</td></tr>
+    `).join("")}</tbody>
+  </table>`;
+}
+
+function renderPastorConsolidacion() {
+  const yearVal = document.getElementById("pastorConsolPeriod")?.value || "2026";
+  const rows = yearVal === "TODOS"
+    ? consolidacionRecords
+    : consolidacionRecords.filter(r => String(r.anio) === yearVal);
+
+  const sitCounts = { "ASISTENTE": 0, "ASISTENTE OCASIONAL": 0, "ESTUDIANTE 1N": 0, "MIEMBRO": 0, "CIERRE DE SEGUIMIENTO": 0 };
+  rows.forEach(r => {
+    const s = String(r.situacion || "").toUpperCase();
+    if (s === "ASISTENTE") sitCounts["ASISTENTE"]++;
+    else if (s.includes("OCASIONAL") || s.includes("OCACIONAL")) sitCounts["ASISTENTE OCASIONAL"]++;
+    else if (s.includes("ESTUDIANTE")) sitCounts["ESTUDIANTE 1N"]++;
+    else if (s.includes("MIEMBRO")) sitCounts["MIEMBRO"]++;
+    else if (s.includes("CIERRE")) sitCounts["CIERRE DE SEGUIMIENTO"]++;
+  });
+
+  const total = rows.length;
+  const activos = sitCounts["ASISTENTE"] + sitCounts["ASISTENTE OCASIONAL"] + sitCounts["ESTUDIANTE 1N"] + sitCounts["MIEMBRO"];
+  const avance = sitCounts["ESTUDIANTE 1N"] + sitCounts["MIEMBRO"];
+  const cierres = sitCounts["CIERRE DE SEGUIMIENTO"];
+  const retPct = total > 0 ? ((activos / total) * 100).toFixed(1) : "0.0";
+
+  // Por mes
+  const monthCounts = MESES_ES_UPPER.slice(1).map(mes => ({
+    mes,
+    short: mes.slice(0, 3),
+    count: rows.filter(r => String(r.mes || "").toUpperCase() === mes).length
+  }));
+  const peakMonth = monthCounts.reduce((best, cur) => (!best || cur.count > best.count ? cur : best), null);
+
+  // Por consolidador
+  const leaders = ["ANA", "EDUARDO", "LIZ", "SARA", "YANETH", "YENNIFER"];
+  const leaderStats = leaders.map(l => {
+    const lRows = rows.filter(r => String(r.consolidador || "").toUpperCase() === l);
+    const lAct = lRows.filter(r => {
       const s = String(r.situacion || "").toUpperCase();
-      if (s === "ASISTENTE") sitCounts["ASISTENTE"]++;
-      else if (s.includes("OCASIONAL") || s.includes("OCACIONAL")) sitCounts["OCASIONAL"]++;
-      else if (s.includes("ESTUDIANTE")) sitCounts["ESTUDIANTE 1N"]++;
-      else if (s.includes("MIEMBRO")) sitCounts["MIEMBRO"]++;
-      else if (s.includes("CIERRE")) sitCounts["CIERRE"]++;
-    });
+      return s && !s.includes("CIERRE") && !s.includes("HIST");
+    }).length;
+    const lCierre = lRows.filter(r => String(r.situacion || "").toUpperCase().includes("CIERRE")).length;
+    const pct = lRows.length > 0 ? ((lAct / lRows.length) * 100).toFixed(0) : "0";
+    return { leader: l, total: lRows.length, activos: lAct, cierres: lCierre, pct };
+  });
+  const topLeader = [...leaderStats].sort((a, b) => b.activos - a.activos)[0];
+
+  const activeRows = rows.filter(r => {
+    const s = String(r.situacion || "").toUpperCase();
+    return s && !s.includes("CIERRE") && !s.includes("HIST");
+  });
+  const visitasPendientes = consolidacionRecords.filter(r =>
+    !String(r.situacion || "").includes("CIERRE") && isVisitaPendiente(r.visita, r.seguimiento)
+  );
+  const peticionesActivas = activeRows.filter(r => {
+    const p = String(r.peticion_oracion || "").trim().toUpperCase();
+    return p && p !== "N/A" && p !== "NINGUNA" && p !== "SIN PETICIÓN" && p !== "-";
+  });
+
+  // Informe escrito automático
+  const periodTitle = yearVal === "TODOS" ? "el histórico completo" : `el año ${yearVal}`;
+  let narrative = "";
+  if (total === 0) {
+    narrative = `No se encuentran registros de consolidación en ${periodTitle}.`;
+  } else {
+    narrative = `En ${periodTitle} han ingresado ${total} personas al Ministerio de Consolidación` +
+      (peakMonth && peakMonth.count > 0 ? ` (mes con mayor ingreso: ${peakMonth.mes} con ${peakMonth.count} personas). ` : ". ") +
+      `Actualmente ${activos} personas (${retPct}%) continúan activas en seguimiento: ${sitCounts["ASISTENTE"]} Asistentes regulares, ${sitCounts["ASISTENTE OCASIONAL"]} Asistentes ocasionales, ${sitCounts["ESTUDIANTE 1N"]} Estudiantes de Primer Nivel y ${sitCounts["MIEMBRO"]} Miembros; mientras ${cierres} cerraron seguimiento. ` +
+      (topLeader && topLeader.activos > 0 ? `El consolidador con mayor seguimiento activo es ${topLeader.leader} (${topLeader.activos} activos). ` : "") +
+      `En la agenda pastoral hay ${visitasPendientes.length} visita(s) pendiente(s) y ${peticionesActivas.length} petición(es) de oración activa(s).`;
+  }
+  document.getElementById("pastorConsolNarrative").textContent = narrative;
+
+  // KPIs
+  document.getElementById("pConsKpiTotal").textContent = total;
+  document.getElementById("pConsKpiActivos").textContent = `${activos} (${retPct}%)`;
+  document.getElementById("pConsKpiAvance").textContent = avance;
+  document.getElementById("pConsKpiCierres").textContent = cierres;
+
+  // Gráficas
+  if (typeof Chart !== "undefined") {
     if (pastorCharts.situacion) pastorCharts.situacion.destroy();
     pastorCharts.situacion = new Chart(document.getElementById("chartPastorSituacion"), {
       type: "bar",
       data: {
-        labels: Object.keys(sitCounts),
+        labels: [
+          `Asistente (${sitCounts["ASISTENTE"]})`,
+          `Ocasional (${sitCounts["ASISTENTE OCASIONAL"]})`,
+          `Est. 1N (${sitCounts["ESTUDIANTE 1N"]})`,
+          `Miembro (${sitCounts["MIEMBRO"]})`,
+          `Cierre (${sitCounts["CIERRE DE SEGUIMIENTO"]})`
+        ],
         datasets: [{
           label: "Personas",
           data: Object.values(sitCounts),
-          backgroundColor: ["#10B981", "#F59E0B", "#3B82F6", "#7C3AED", "#9CA3AF"],
+          backgroundColor: ["#10B981", "#F59E0B", "#3B82F6", "#7C3AED", "#EF4444"],
           borderRadius: 6
         }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
 
-    // --- GRÁFICA 4: Activos por Consolidador ---
-    const consMap = { ANA: 0, EDUARDO: 0, LIZ: 0, SARA: 0, YANETH: 0, YENNIFER: 0 };
-    consolActiveYear.forEach(r => {
-      const c = String(r.consolidador || "").toUpperCase();
-      if (c) consMap[c] = (consMap[c] || 0) + 1;
-    });
     if (pastorCharts.consolidadores) pastorCharts.consolidadores.destroy();
     pastorCharts.consolidadores = new Chart(document.getElementById("chartPastorConsolidadores"), {
       type: "bar",
       data: {
-        labels: Object.keys(consMap),
+        labels: leaderStats.map(l => `${l.leader} (${l.activos})`),
         datasets: [{
           label: "Activos",
-          data: Object.values(consMap),
+          data: leaderStats.map(l => l.activos),
           backgroundColor: "#6D28D9",
           borderRadius: 6
         }]
       },
       options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
     });
+
+    if (pastorCharts.monthlyNew) pastorCharts.monthlyNew.destroy();
+    pastorCharts.monthlyNew = new Chart(document.getElementById("chartPastorMonthlyNew"), {
+      type: "line",
+      data: {
+        labels: monthCounts.map(m => `${m.short} (${m.count})`),
+        datasets: [{
+          label: "Nuevas personas",
+          data: monthCounts.map(m => m.count),
+          borderColor: "#FF5722",
+          backgroundColor: "rgba(255, 87, 34, 0.15)",
+          fill: true,
+          tension: 0.3,
+          pointRadius: 4
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
   }
 
-  // --- LISTAS PASTORALES ---
-  const visitasEl = document.getElementById("pastorVisitasList");
-  visitasEl.innerHTML = visitasPendientes.length === 0
+  // Tabla por Consolidador
+  document.getElementById("pastorConsolTableLeaders").innerHTML = `<table class="w-full text-left border-collapse">
+    <thead><tr class="bg-purple-800 text-white"><th class="p-2 rounded-tl-lg">Consolidador</th><th class="p-2 text-center">Total</th><th class="p-2 text-center">Activos</th><th class="p-2 text-center">Cierres</th><th class="p-2 text-right rounded-tr-lg">Retención</th></tr></thead>
+    <tbody class="divide-y divide-gray-100">${leaderStats.map(l => `
+      <tr class="hover:bg-gray-50"><td class="p-2 font-black">${l.leader}</td><td class="p-2 text-center font-bold">${l.total}</td><td class="p-2 text-center font-black text-emerald-700">${l.activos}</td><td class="p-2 text-center text-gray-500">${l.cierres}</td><td class="p-2 text-right font-black text-purple-800">${l.pct}%</td></tr>
+    `).join("")}</tbody>
+  </table>`;
+
+  // Resumen Integración
+  const intTotal = integracionRecords.length;
+  const intConf = integracionRecords.filter(r => r.confirmacion === "ASISTIRA").length;
+  const intNinos = integracionRecords.reduce((a, r) => a + (Number(r.cant_ninos) || 0), 0);
+  const intAsist = integracionRecords.filter(r => r.asistencia).length;
+  document.getElementById("pastorConsolIntegracionSummary").innerHTML = `
+    <div class="grid grid-cols-2 gap-2 text-center">
+      <div class="bg-gray-50 p-2.5 rounded-xl border"><p class="text-[10px] font-bold text-gray-500 uppercase">Total Invitados</p><p class="text-xl font-black text-gray-900">${intTotal}</p></div>
+      <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200"><p class="text-[10px] font-bold text-emerald-700 uppercase">Confirmaron Asistir</p><p class="text-xl font-black text-emerald-700">${intConf}</p></div>
+      <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-200"><p class="text-[10px] font-bold text-amber-800 uppercase">Niños Registrados</p><p class="text-xl font-black text-amber-700">${intNinos}</p></div>
+      <div class="bg-blue-50 p-2.5 rounded-xl border border-blue-200"><p class="text-[10px] font-bold text-blue-700 uppercase">Asistencia Real</p><p class="text-xl font-black text-blue-700">${intAsist}</p></div>
+    </div>
+  `;
+
+  // Listas Pastorales
+  document.getElementById("pastorVisitasList").innerHTML = visitasPendientes.length === 0
     ? `<p class="text-xs text-gray-500">No hay visitas pastorales pendientes.</p>`
     : visitasPendientes.map(r => `
       <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
@@ -694,23 +870,20 @@ function renderPastorDashboard() {
       </div>
     `).join("");
 
-  const petEl = document.getElementById("pastorPeticionesList");
-  petEl.innerHTML = peticionesActivas.length === 0
+  document.getElementById("pastorPeticionesList").innerHTML = peticionesActivas.length === 0
     ? `<p class="text-xs text-gray-500">No hay peticiones registradas en este periodo.</p>`
-    : peticionesActivas.slice(0, 25).map(r => `
+    : peticionesActivas.slice(0, 30).map(r => `
       <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-100 text-xs">
         <div class="flex justify-between font-black text-purple-900"><span>${r.nombre}</span><span class="text-[10px] font-bold text-purple-600">${r.mes} ${r.anio}</span></div>
         <p class="text-gray-700 mt-0.5">🙏 ${r.peticion_oracion}</p>
       </div>
     `).join("");
 
-  // --- ALERTAS DE AUSENCIA ---
-  const ausentes = consolActiveYear.filter(r => {
+  const ausentes = activeRows.filter(r => {
     const info = getAttendanceCrossInfo(r.nombre);
     return info.inDirectory && info.missedRecent >= 2;
   });
-  const ausEl = document.getElementById("pastorAlertasAusencia");
-  ausEl.innerHTML = ausentes.length === 0
+  document.getElementById("pastorAlertasAusencia").innerHTML = ausentes.length === 0
     ? `<p class="text-xs text-gray-500 col-span-2">¡Excelente! No hay alertas de consolidados activos con 2+ domingos sin asistir.</p>`
     : ausentes.map(r => {
       const info = getAttendanceCrossInfo(r.nombre);
@@ -727,18 +900,13 @@ function renderPastorDashboard() {
 }
 
 function exportPastorMonthlyExcel() {
-  const scope = getPastorFilterScope();
-  const recordedSundays = getSortedRecordedSundays().filter(d =>
-    d.startsWith(scope.yearStr + "-") && (scope.isAllYear || d.startsWith(scope.val + "-"))
-  );
-
+  const recordedSundays = getSortedRecordedSundays();
   const wb = XLSX.utils.book_new();
 
-  // Hoja 1: Resumen Ejecutivo
   const resumenRows = [
     ["IGLESIA CRISTIANA VIDAS RESTAURADAS - SEDE TABIO"],
-    ["INFORME EJECUTIVO PASTORAL MENSUAL (SERVICIO + CONSOLIDACIÓN)"],
-    ["Periodo:", scope.val, "Generado:", new Date().toLocaleString()],
+    ["INFORME EJECUTIVO PASTORAL CONSOLIDADO (SERVICIO + CONSOLIDACIÓN)"],
+    ["Generado:", new Date().toLocaleString()],
     [],
     ["RESUMEN MINISTERIO DE SERVICIO"],
     ["Domingo", "Presentes", "Padrón Total", "% Asistencia"]
@@ -751,28 +919,25 @@ function exportPastorMonthlyExcel() {
     resumenRows.push([d, c, members.length, pct]);
   });
 
-  const consolYear = consolidacionRecords.filter(r => String(r.anio) === scope.yearStr);
-  resumenRows.push([], ["RESUMEN MINISTERIO DE CONSOLIDACIÓN (" + scope.yearStr + ")"]);
+  const consol2026 = consolidacionRecords.filter(r => String(r.anio) === "2026");
+  resumenRows.push([], ["RESUMEN MINISTERIO DE CONSOLIDACIÓN (2026)"]);
   resumenRows.push(["Situación", "Cantidad"]);
   const sitCountMap = {};
-  consolYear.forEach(r => {
+  consol2026.forEach(r => {
     const s = r.situacion || "SIN ESTADO";
     sitCountMap[s] = (sitCountMap[s] || 0) + 1;
   });
   Object.keys(sitCountMap).forEach(k => resumenRows.push([k, sitCountMap[k]]));
 
-  const wsResumen = XLSX.utils.aoa_to_sheet(resumenRows);
-  XLSX.utils.book_append_sheet(wb, wsResumen, "Resumen_Pastoral");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumenRows), "Resumen_Pastoral");
 
-  // Hoja 2: Detalle Consolidación
   const consolRows = [
     ["Año", "Mes", "Nombre", "Teléfono", "Consolidador", "Situación", "Petición de Oración", "Seguimiento", "Fecha Seg.", "Visita"]
   ];
-  consolYear.forEach(r => {
+  consolidacionRecords.forEach(r => {
     consolRows.push([r.anio, r.mes, r.nombre, r.telefono, r.consolidador, r.situacion, r.peticion_oracion, r.seguimiento, r.fecha_seguimiento, r.visita]);
   });
-  const wsConsol = XLSX.utils.aoa_to_sheet(consolRows);
-  XLSX.utils.book_append_sheet(wb, wsConsol, "Consolidacion_" + scope.yearStr);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(consolRows), "Consolidacion_Completa");
 
-  XLSX.writeFile(wb, `Informe_Pastoral_${scope.val}_VidasRestauradas.xlsx`);
+  XLSX.writeFile(wb, `Informe_Pastoral_VidasRestauradas_${getTodayDateKey()}.xlsx`);
 }

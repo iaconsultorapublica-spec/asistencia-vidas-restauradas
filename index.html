@@ -137,7 +137,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v4.0</span>
+              <span>🔄</span><span>v4.1</span>
             </button>
           </div>
         </div>
@@ -369,103 +369,258 @@
     </div>
 
     <!-- ======================================================================= -->
-    <!-- VISTA 3: PANEL EJECUTIVO MENSUAL DEL PASTOR                             -->
+    <!-- VISTA 3: PANEL EJECUTIVO DEL PASTOR (2 TARJETAS + INFORMES DETALLADOS)  -->
     <!-- ======================================================================= -->
-    <main id="viewPastor" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 pb-8 flex-1 space-y-4">
-      <!-- Selector Mensual + Botón Exportar -->
-      <div class="bg-gradient-to-r from-vr-blue to-[#1c3d7a] text-white rounded-2xl p-4 shadow-lg border-b-4 border-vr-orange">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <main id="viewPastor" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 pb-10 flex-1 space-y-4">
+
+      <!-- 3A. PORTADA DEL PASTOR: 2 TARJETAS POR MINISTERIO -->
+      <div id="pastorHomeCards" class="space-y-4">
+        <div class="bg-gradient-to-r from-vr-blue to-[#1c3d7a] text-white rounded-2xl p-4 shadow-lg border-b-4 border-vr-orange flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Informe Ejecutivo Mensual</p>
-            <h2 class="text-xl font-black">Panel Pastoral — Servicio &amp; Consolidación</h2>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Iglesia Cristiana Vidas Restauradas · Tabio</p>
+            <h2 class="text-xl sm:text-2xl font-black">Panel Ejecutivo del Pastor</h2>
+            <p class="text-xs text-blue-100 mt-0.5">Selecciona un ministerio para abrir su informe escrito detallado, cifras y gráficas</p>
           </div>
-          <div class="flex items-center space-x-2">
-            <select id="pastorMonthSelect" onchange="renderPastorDashboard()" class="px-3 py-2 rounded-xl bg-white text-vr-blue font-black text-xs sm:text-sm shadow focus:outline-none">
-              <option value="2026-12" selected>Diciembre 2026</option>
-              <option value="2026-11">Noviembre 2026</option>
-              <option value="2026-ALL">Todo el Año 2026</option>
-              <option value="2027-01">Enero 2027</option>
-              <option value="2027-02">Febrero 2027</option>
-              <option value="2027-03">Marzo 2027</option>
-              <option value="2027-04">Abril 2027</option>
-              <option value="2027-05">Mayo 2027</option>
-              <option value="2027-06">Junio 2027</option>
-              <option value="2027-07">Julio 2027</option>
-              <option value="2027-08">Agosto 2027</option>
-              <option value="2027-09">Septiembre 2027</option>
-              <option value="2027-10">Octubre 2027</option>
-              <option value="2027-11">Noviembre 2027</option>
-              <option value="2027-12">Diciembre 2027</option>
-              <option value="2027-ALL">Todo el Año 2027</option>
-            </select>
-            <button onclick="exportPastorMonthlyExcel()" class="px-3.5 py-2 bg-vr-orange hover:bg-orange-600 text-white font-black text-xs sm:text-sm rounded-xl shadow tap-effect flex items-center space-x-1">
-              <span>📥</span><span>Informe Excel</span>
-            </button>
+          <button onclick="exportPastorMonthlyExcel()" class="px-4 py-2.5 bg-vr-orange hover:bg-orange-600 text-white font-black text-xs sm:text-sm rounded-xl shadow tap-effect flex items-center justify-center space-x-1.5 flex-shrink-0">
+            <span>📥</span><span>Descargar Excel Combinado</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- TARJETA MINISTERIO DE SERVICIO -->
+          <div onclick="openPastorMinistry('servicio')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-emerald-200 hover:border-emerald-500 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">📋</div>
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Ministerio 1</span>
+                    <h3 class="text-lg font-black text-vr-blue leading-tight">Ministerio de Servicio</h3>
+                  </div>
+                </div>
+                <span class="text-emerald-600 font-black text-xl">→</span>
+              </div>
+              <p class="text-xs text-gray-600 mb-3">Asistencia dominical, tendencias de crecimiento, distribución por grupos etarios y padrón oficial.</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-blue-50 rounded-xl p-2 border border-blue-100">
+                  <p class="text-[10px] font-bold text-gray-500 uppercase">Padrón</p>
+                  <p id="cardServPadron" class="text-xl font-black text-vr-blue">0</p>
+                </div>
+                <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-100">
+                  <p class="text-[10px] font-bold text-emerald-700 uppercase">Últ. Dom.</p>
+                  <p id="cardServLast" class="text-xl font-black text-emerald-700">0</p>
+                </div>
+                <div class="bg-orange-50 rounded-xl p-2 border border-orange-100">
+                  <p class="text-[10px] font-bold text-orange-700 uppercase">Promedio</p>
+                  <p id="cardServAvg" class="text-xl font-black text-vr-orange">0%</p>
+                </div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-2.5 rounded-xl bg-emerald-700 text-white font-black text-xs shadow">Ver Informe Completo de Servicio →</span>
+            </div>
+          </div>
+
+          <!-- TARJETA MINISTERIO DE CONSOLIDACIÓN -->
+          <div onclick="openPastorMinistry('consolidacion')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-purple-200 hover:border-purple-500 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-2xl">🤝</div>
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-purple-700">Ministerio 2</span>
+                    <h3 class="text-lg font-black text-vr-blue leading-tight">Ministerio de Consolidación</h3>
+                  </div>
+                </div>
+                <span class="text-purple-600 font-black text-xl">→</span>
+              </div>
+              <p class="text-xs text-gray-600 mb-3">Personas nuevas, retención, avance a discipulado (1N), gestión por consolidador, visitas y peticiones de oración.</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-purple-50 rounded-xl p-2 border border-purple-100">
+                  <p class="text-[10px] font-bold text-purple-700 uppercase">Nuevos 2026</p>
+                  <p id="cardConsolTotal" class="text-xl font-black text-purple-700">0</p>
+                </div>
+                <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-100">
+                  <p class="text-[10px] font-bold text-emerald-700 uppercase">Activos</p>
+                  <p id="cardConsolActivos" class="text-xl font-black text-emerald-700">0</p>
+                </div>
+                <div class="bg-amber-50 rounded-xl p-2 border border-amber-100">
+                  <p class="text-[10px] font-bold text-amber-800 uppercase">Visitas Pend.</p>
+                  <p id="cardConsolVisitas" class="text-xl font-black text-amber-700">0</p>
+                </div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-2.5 rounded-xl bg-purple-700 text-white font-black text-xs shadow">Ver Informe Completo de Consolidación →</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 4 Tarjetas KPI Pastorales -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-green shadow-sm">
-          <p class="text-[10px] font-black uppercase text-gray-500">Prom. Asistencia</p>
-          <p id="pastorKpiAvgAtt" class="text-2xl font-black text-vr-green mt-0.5">0</p>
-          <p id="pastorKpiAvgPct" class="text-[11px] font-semibold text-gray-500">0% del padrón</p>
+      <!-- 3B. INFORME DETALLADO: MINISTERIO DE SERVICIO -->
+      <div id="pastorDetailServicio" class="hidden space-y-4">
+        <div class="bg-vr-blue text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-emerald-300">Informe Detallado</p>
+              <h2 class="text-lg font-black leading-tight">📋 Ministerio de Servicio</h2>
+            </div>
+          </div>
+          <select id="pastorServPeriod" onchange="renderPastorServicio()" class="px-3 py-2 rounded-xl bg-white text-vr-blue font-black text-xs sm:text-sm shadow">
+            <option value="2026-ALL" selected>Todo el Año 2026</option>
+            <option value="2026-12">Diciembre 2026</option>
+            <option value="2026-11">Noviembre 2026</option>
+            <option value="2027-ALL">Todo el Año 2027</option>
+            <option value="2027-01">Enero 2027</option>
+            <option value="2027-02">Febrero 2027</option>
+            <option value="2027-03">Marzo 2027</option>
+          </select>
         </div>
-        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-blue shadow-sm">
-          <p class="text-[10px] font-black uppercase text-gray-500">Padrón Activo</p>
-          <p id="pastorKpiPadron" class="text-2xl font-black text-vr-blue mt-0.5">0</p>
-          <p id="pastorKpiSundays" class="text-[11px] font-semibold text-gray-500">0 domingos medidos</p>
+
+        <!-- Informe Escrito Automático -->
+        <div class="bg-white rounded-2xl p-4 border-l-4 border-emerald-600 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800 mb-1.5">📝 Resumen Ejecutivo Escrito (Servicio)</h3>
+          <p id="pastorServNarrative" class="text-xs sm:text-sm text-gray-700 leading-relaxed"></p>
         </div>
-        <div class="bg-white rounded-2xl p-3 border-l-4 border-purple-600 shadow-sm">
-          <p class="text-[10px] font-black uppercase text-gray-500">Nuevos Consolid.</p>
-          <p id="pastorKpiNewConsol" class="text-2xl font-black text-purple-700 mt-0.5">0</p>
-          <p id="pastorKpiRetencion" class="text-[11px] font-semibold text-gray-500">0 activos en proceso</p>
+
+        <!-- 4 KPIs Servicio -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-gray-500">Padrón Oficial</p>
+            <p id="pServKpiPadron" class="text-2xl font-black text-vr-blue">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Promedio Presentes</p>
+            <p id="pServKpiAvg" class="text-2xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-orange-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-orange-700">% Promedio</p>
+            <p id="pServKpiPct" class="text-2xl font-black text-vr-orange">0%</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-blue-700">Mayor Asistencia</p>
+            <p id="pServKpiMax" class="text-2xl font-black text-blue-700">0</p>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-3 border-l-4 border-vr-orange shadow-sm">
-          <p class="text-[10px] font-black uppercase text-gray-500">Agenda Pastoral</p>
-          <p id="pastorKpiVisitas" class="text-2xl font-black text-vr-orange mt-0.5">0</p>
-          <p id="pastorKpiOracion" class="text-[11px] font-semibold text-gray-500">visitas · 0 peticiones</p>
+
+        <!-- Gráficas Servicio -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">📈 Asistencia por Domingo</h3>
+            <div class="h-56"><canvas id="chartPastorAttendance"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">👥 Distribución por Grupo Etario</h3>
+            <div class="h-56"><canvas id="chartPastorGroups"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Tablas Detalladas Servicio -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">📅 Detalle por Domingo</h3>
+            <div id="pastorServTableSundays" class="overflow-x-auto text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">📊 Detalle por Grupo Etario</h3>
+            <div id="pastorServTableGroups" class="overflow-x-auto text-xs"></div>
+          </div>
         </div>
       </div>
 
-      <!-- Gráficas Interactivas (2x2) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2">📈 Asistencia Dominical (Servicio)</h3>
-          <div class="h-52"><canvas id="chartPastorAttendance"></canvas></div>
+      <!-- 3C. INFORME DETALLADO: MINISTERIO DE CONSOLIDACIÓN -->
+      <div id="pastorDetailConsolidacion" class="hidden space-y-4">
+        <div class="bg-purple-800 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-purple-200">Informe Detallado</p>
+              <h2 class="text-lg font-black leading-tight">🤝 Ministerio de Consolidación</h2>
+            </div>
+          </div>
+          <select id="pastorConsolPeriod" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-purple-900 font-black text-xs sm:text-sm shadow">
+            <option value="2026" selected>Año 2026 (Completo)</option>
+            <option value="2025">Año 2025 (Completo)</option>
+            <option value="2024">Año 2024 (Histórico)</option>
+            <option value="2027">Año 2027</option>
+            <option value="TODOS">Todos los Años</option>
+          </select>
+        </div>
+
+        <!-- Informe Escrito Automático -->
+        <div class="bg-white rounded-2xl p-4 border-l-4 border-purple-700 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-purple-800 mb-1.5">📝 Resumen Ejecutivo Escrito (Consolidación)</h3>
+          <p id="pastorConsolNarrative" class="text-xs sm:text-sm text-gray-700 leading-relaxed"></p>
+        </div>
+
+        <!-- 4 KPIs Consolidación -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-white rounded-2xl p-3 border border-purple-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-purple-700">Total Ingresos</p>
+            <p id="pConsKpiTotal" class="text-2xl font-black text-purple-800">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Activos (Retención)</p>
+            <p id="pConsKpiActivos" class="text-2xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-blue-700">Est. 1N / Miembros</p>
+            <p id="pConsKpiAvance" class="text-2xl font-black text-blue-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-red-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-red-700">Cierres Seguim.</p>
+            <p id="pConsKpiCierres" class="text-2xl font-black text-red-700">0</p>
+          </div>
+        </div>
+
+        <!-- Gráficas Consolidación -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-purple-700 mb-2">📊 Situación Actual de los Consolidados</h3>
+            <div class="h-56"><canvas id="chartPastorSituacion"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-purple-700 mb-2">🧑‍🤝‍🧑 Activos por Consolidador</h3>
+            <div class="h-56"><canvas id="chartPastorConsolidadores"></canvas></div>
+          </div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue mb-2">👥 Distribución por Grupo Etario</h3>
-          <div class="h-52"><canvas id="chartPastorGroups"></canvas></div>
+          <h3 class="text-xs font-black uppercase text-vr-orange mb-2">📈 Nuevas Personas Ingresadas por Mes</h3>
+          <div class="h-52"><canvas id="chartPastorMonthlyNew"></canvas></div>
         </div>
-        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-purple-700 mb-2">🤝 Situación Actual (Consolidación)</h3>
-          <div class="h-52"><canvas id="chartPastorSituacion"></canvas></div>
+
+        <!-- Tablas Detalladas Consolidación -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-purple-700 mb-2">📋 Tabla por Consolidador</h3>
+            <div id="pastorConsolTableLeaders" class="overflow-x-auto text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-purple-700 mb-2">🎉 Resumen Actividades de Integración</h3>
+            <div id="pastorConsolIntegracionSummary" class="text-xs"></div>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-purple-700 mb-2">🧑‍🤝‍🧑 Consolidados Activos por Consolidador</h3>
-          <div class="h-52"><canvas id="chartPastorConsolidadores"></canvas></div>
+
+        <!-- Agenda Pastoral -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏠 Visitas Pastorales Pendientes</h3>
+            <div id="pastorVisitasList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-purple-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-purple-800 mb-2">🙏 Peticiones de Oración Activas</h3>
+            <div id="pastorPeticionesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-red-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-red-700 mb-1">⚠️ Alerta Pastoral: Consolidados Activos sin Asistencia Reciente</h3>
+          <p class="text-[11px] text-gray-500 mb-2.5">Personas activas en Consolidación que no aparecen presentes en los últimos 2 domingos registrados</p>
+          <div id="pastorAlertasAusencia" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
         </div>
       </div>
 
-      <!-- Agenda Pastoral: Visitas + Peticiones + Alertas de Ausencia -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏠 Visitas Pastorales Pendientes</h3>
-          <div id="pastorVisitasList" class="space-y-2 max-h-64 overflow-y-auto"></div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-purple-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-purple-800 mb-2">🙏 Peticiones de Oración Activas</h3>
-          <div id="pastorPeticionesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-red-200 shadow-sm">
-        <h3 class="text-xs font-black uppercase tracking-wider text-red-700 mb-1">⚠️ Alerta Pastoral: Consolidados Activos sin Asistencia Reciente</h3>
-        <p class="text-[11px] text-gray-500 mb-2.5">Personas en Consolidación (Asistente / Estudiante 1N) que no aparecen presentes en los últimos 2 domingos registrados</p>
-        <div id="pastorAlertasAusencia" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
-      </div>
     </main>
   </div>
 
@@ -732,7 +887,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=4.0"></script>
-  <script src="modules.js?v=4.0"></script>
+  <script src="app.js?v=4.1"></script>
+  <script src="modules.js?v=4.1"></script>
 </body>
 </html>
