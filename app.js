@@ -34,6 +34,21 @@ function remapAttendanceByName(oldMembers, newMembers) {
   saveAttendance();
 }
 
+// Aplicar asistencias recibidas desde Google Drive sin perder domingos nuevos editados localmente
+function applyCloudAttendance(cloudAttendance) {
+  if (!cloudAttendance || typeof cloudAttendance !== "object") return;
+  Object.keys(cloudAttendance).forEach(dateId => {
+    const cloudDay = cloudAttendance[dateId];
+    if (cloudDay && typeof cloudDay === "object") {
+      attendance[dateId] = cloudDay;
+    }
+  });
+  if (currentSundayId && !attendance[currentSundayId]) {
+    attendance[currentSundayId] = {};
+  }
+  saveAttendance();
+}
+
 // Sincronización manual forzada desde el botón de la cabecera
 async function manualSyncFromCloud() {
   try {
@@ -44,9 +59,13 @@ async function manualSyncFromCloud() {
         const oldMembers = members;
         members = data.members;
         remapAttendanceByName(oldMembers, members);
+        if (data.attendance) {
+          applyCloudAttendance(data.attendance);
+        }
         saveMembers();
         renderApp();
-        alert("✅ ¡Sincronización exitosa!\n\nSe cargaron " + members.length + " miembros directamente desde Google Drive.");
+        const syncedDays = data.attendance ? Object.keys(data.attendance).length : 0;
+        alert("✅ ¡Sincronización exitosa!\n\nSe cargaron " + members.length + " miembros" + (syncedDays > 0 ? " y la asistencia de " + syncedDays + " domingo(s)" : "") + " directamente desde Google Drive.");
         return;
       }
     }
@@ -272,9 +291,12 @@ async function syncMembersFromCloud() {
       const oldMembers = members;
       members = data.members;
       remapAttendanceByName(oldMembers, members);
+      if (data.attendance) {
+        applyCloudAttendance(data.attendance);
+      }
       saveMembers();
       renderApp();
-      console.log("✅ Directorio sincronizado desde Google Drive:", members.length);
+      console.log("✅ Directorio y asistencias sincronizados desde Google Drive:", members.length);
     }
   } catch (err) {
     console.warn("Aviso: usando miembros locales por conexion:", err);
@@ -899,6 +921,8 @@ async function syncToExcelBackend() {
     }
 
     if (syncSuccess) {
+      saveAttendance();
+      renderApp();
       alert(`✅ ¡ASISTENCIA GUARDADA EN GOOGLE DRIVE!
 
 📅 Fecha: ${sundayObj.label}
