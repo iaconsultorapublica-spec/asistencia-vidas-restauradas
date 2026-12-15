@@ -25,8 +25,8 @@
               blue: '#132B59',
               orange: '#FF5722',
               green: '#236B2B',
-              purple: '#5B21B6',
-              gold: '#B45309',
+              vino: '#7A3535',
+              vinoDark: '#5E2929',
               red: '#A92222',
               beige: '#FBF9F5',
               sand: '#EFECE4'
@@ -79,17 +79,17 @@
         </button>
 
         <!-- 2. CONSOLIDACIÓN -->
-        <button onclick="enterRole('consolidacion')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-vr-orange/70 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
-          <div class="w-14 h-14 rounded-2xl bg-vr-orange/30 border border-vr-orange/60 flex items-center justify-center text-3xl flex-shrink-0">
+        <button onclick="enterRole('consolidacion')" class="w-full tap-effect text-left bg-vr-vino/45 hover:bg-vr-vino/60 active:bg-vr-vino/70 border-2 border-[#A6544D]/70 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-2xl bg-vr-vino/60 border border-[#C26D65]/60 flex items-center justify-center text-3xl flex-shrink-0">
             🤝
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center space-x-2">
               <span class="text-lg font-black text-white">Ministerio de Consolidación</span>
             </div>
-            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Registro de personas nuevas, seguimiento, peticiones, visitas e integración</p>
+            <p class="text-xs text-rose-100 mt-0.5 leading-snug">Registro de personas nuevas, seguimiento, peticiones, visitas e integración</p>
           </div>
-          <span class="text-orange-300 font-black text-xl">→</span>
+          <span class="text-rose-200 font-black text-xl">→</span>
         </button>
 
         <!-- 3. PASTOR -->
@@ -137,7 +137,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v4.2</span>
+              <span>🔄</span><span>v4.3</span>
             </button>
           </div>
         </div>
@@ -249,7 +249,7 @@
     <main id="viewConsolidacion" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 flex-1">
       <!-- Sub-navegación de Consolidación -->
       <div class="bg-white rounded-2xl p-1.5 border border-gray-200 shadow-sm flex space-x-1.5 mb-3">
-        <button id="tabConsolSeguimiento" onclick="switchConsolTab('seguimiento')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-vr-orange text-white shadow tap-effect">
+        <button id="tabConsolSeguimiento" onclick="switchConsolTab('seguimiento')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-vr-vino text-white shadow tap-effect">
           🤝 Seguimiento y Nuevos
         </button>
         <button id="tabConsolIntegracion" onclick="switchConsolTab('integracion')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-100 tap-effect">
@@ -261,8 +261,8 @@
       <div id="consolSubSeguimiento" class="space-y-3">
         <!-- KPIs Consolidación -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="bg-white rounded-2xl p-2.5 border border-orange-200 shadow-sm">
-            <p class="text-[10px] font-black uppercase text-vr-orange">Mostrando</p>
+          <div class="bg-white rounded-2xl p-2.5 border border-vr-vino/30 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-vr-vino">Mostrando</p>
             <p id="kpiConsolTotal" class="text-2xl font-black text-gray-900">0</p>
           </div>
           <div class="bg-white rounded-2xl p-2.5 border border-emerald-200 shadow-sm">
@@ -281,7 +281,7 @@
 
         <!-- Filtros Consolidación -->
         <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm space-y-2">
-          <input type="text" id="consolSearchInput" oninput="renderConsolidacion()" placeholder="Buscar persona, teléfono o petición..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-vr-orange">
+          <input type="text" id="consolSearchInput" oninput="renderConsolidacion()" placeholder="Buscar persona, teléfono o petición..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-vr-vino">
           <div class="grid grid-cols-3 gap-2">
             <select id="consolFilterAnio" onchange="renderConsolidacion()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
               <option value="2026" selected>Año 2026</option>
@@ -352,7 +352,7 @@
             <option value="SIN CONFIRMAR">SIN CONFIRMAR</option>
             <option value="NO ASISTIRA">NO ASISTIRA</option>
           </select>
-          <button onclick="openNewIntegracionModal()" class="px-3.5 py-2 bg-vr-orange hover:bg-orange-600 text-white font-black text-xs rounded-xl shadow tap-effect">+ Invitado</button>
+          <button onclick="openNewIntegracionModal()" class="px-3.5 py-2 bg-vr-vino hover:bg-vr-vinoDark text-white font-black text-xs rounded-xl shadow tap-effect">+ Invitado</button>
         </div>
 
         <div id="integracionListContainer" class="space-y-2"></div>
@@ -362,7 +362,7 @@
     <!-- BARRA INFERIOR DE CONSOLIDACIÓN -->
     <div id="consolidacionBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
       <div class="max-w-4xl mx-auto flex items-center space-x-2">
-        <button onclick="openNewConsolidacionModal()" class="flex-1 bg-vr-orange hover:bg-orange-600 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
+        <button onclick="openNewConsolidacionModal()" class="flex-1 bg-vr-vino hover:bg-vr-vinoDark text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
           <span>➕ Registrar Persona Nueva (Consolidación + Padrón)</span>
         </button>
       </div>
@@ -422,23 +422,23 @@
           </div>
 
           <!-- TARJETA MINISTERIO DE CONSOLIDACIÓN -->
-          <div onclick="openPastorMinistry('consolidacion')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-orange-200 hover:border-vr-orange shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+          <div onclick="openPastorMinistry('consolidacion')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-vr-vino/30 hover:border-vr-vino shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
             <div>
               <div class="flex items-center justify-between mb-3">
                 <div class="flex items-center space-x-3">
-                  <div class="w-12 h-12 rounded-2xl bg-orange-100 text-vr-orange flex items-center justify-center text-2xl">🤝</div>
+                  <div class="w-12 h-12 rounded-2xl bg-[#F6E9E9] text-vr-vino flex items-center justify-center text-2xl">🤝</div>
                   <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-vr-orange">Ministerio 2</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-vr-vino">Ministerio 2</span>
                     <h3 class="text-lg font-black text-vr-blue leading-tight">Ministerio de Consolidación</h3>
                   </div>
                 </div>
-                <span class="text-vr-orange font-black text-xl">→</span>
+                <span class="text-vr-vino font-black text-xl">→</span>
               </div>
               <p class="text-xs text-gray-600 mb-3">Personas nuevas, retención, avance a discipulado (1N), gestión por consolidador, visitas y peticiones de oración.</p>
               <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="bg-orange-50 rounded-xl p-2 border border-orange-100">
-                  <p class="text-[10px] font-bold text-vr-orange uppercase">Nuevos 2026</p>
-                  <p id="cardConsolTotal" class="text-xl font-black text-vr-orange">0</p>
+                <div class="bg-[#F6E9E9] rounded-xl p-2 border border-vr-vino/20">
+                  <p class="text-[10px] font-bold text-vr-vino uppercase">Nuevos 2026</p>
+                  <p id="cardConsolTotal" class="text-xl font-black text-vr-vino">0</p>
                 </div>
                 <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-100">
                   <p class="text-[10px] font-bold text-emerald-700 uppercase">Activos</p>
@@ -451,7 +451,7 @@
               </div>
             </div>
             <div class="pt-1">
-              <span class="block w-full text-center py-2.5 rounded-xl bg-vr-orange text-white font-black text-xs shadow">Ver Informe Completo de Consolidación →</span>
+              <span class="block w-full text-center py-2.5 rounded-xl bg-vr-vino text-white font-black text-xs shadow">Ver Informe Completo de Consolidación →</span>
             </div>
           </div>
         </div>
@@ -531,15 +531,15 @@
 
       <!-- 3C. INFORME DETALLADO: MINISTERIO DE CONSOLIDACIÓN -->
       <div id="pastorDetailConsolidacion" class="hidden space-y-4">
-        <div class="bg-vr-orange text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="bg-vr-vino text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex items-center space-x-2.5">
             <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
             <div>
-              <p class="text-[10px] uppercase font-bold text-orange-100">Informe Detallado</p>
+              <p class="text-[10px] uppercase font-bold text-rose-200">Informe Detallado</p>
               <h2 class="text-lg font-black leading-tight">🤝 Ministerio de Consolidación</h2>
             </div>
           </div>
-          <select id="pastorConsolPeriod" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-vr-blue font-black text-xs sm:text-sm shadow">
+          <select id="pastorConsolPeriod" onchange="renderPastorConsolidacion()" class="px-3 py-2 rounded-xl bg-white text-vr-vino font-black text-xs sm:text-sm shadow">
             <option value="2026" selected>Año 2026 (Completo)</option>
             <option value="2025">Año 2025 (Completo)</option>
             <option value="2024">Año 2024 (Histórico)</option>
@@ -549,16 +549,16 @@
         </div>
 
         <!-- Informe Escrito Automático -->
-        <div class="bg-white rounded-2xl p-4 border-l-4 border-vr-orange shadow-sm">
-          <h3 class="text-xs font-black uppercase tracking-wider text-vr-orange mb-1.5">📝 Resumen Ejecutivo Escrito (Consolidación)</h3>
+        <div class="bg-white rounded-2xl p-4 border-l-4 border-vr-vino shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-vino mb-1.5">📝 Resumen Ejecutivo Escrito (Consolidación)</h3>
           <p id="pastorConsolNarrative" class="text-xs sm:text-sm text-gray-700 leading-relaxed"></p>
         </div>
 
         <!-- 4 KPIs Consolidación -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-          <div class="bg-white rounded-2xl p-3 border border-orange-200 shadow-sm">
-            <p class="text-[10px] font-black uppercase text-vr-orange">Total Ingresos</p>
-            <p id="pConsKpiTotal" class="text-2xl font-black text-vr-orange">0</p>
+          <div class="bg-white rounded-2xl p-3 border border-vr-vino/30 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-vr-vino">Total Ingresos</p>
+            <p id="pConsKpiTotal" class="text-2xl font-black text-vr-vino">0</p>
           </div>
           <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm">
             <p class="text-[10px] font-black uppercase text-emerald-700">Activos (Retención)</p>
@@ -577,27 +577,27 @@
         <!-- Gráficas Consolidación -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase text-vr-orange mb-2">📊 Situación Actual de los Consolidados</h3>
+            <h3 class="text-xs font-black uppercase text-vr-vino mb-2">📊 Situación Actual de los Consolidados</h3>
             <div class="h-56"><canvas id="chartPastorSituacion"></canvas></div>
           </div>
           <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase text-vr-orange mb-2">🧑‍🤝‍🧑 Activos por Consolidador</h3>
+            <h3 class="text-xs font-black uppercase text-vr-vino mb-2">🧑‍🤝‍🧑 Activos por Consolidador</h3>
             <div class="h-56"><canvas id="chartPastorConsolidadores"></canvas></div>
           </div>
         </div>
         <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-          <h3 class="text-xs font-black uppercase text-vr-orange mb-2">📈 Nuevas Personas Ingresadas por Mes</h3>
+          <h3 class="text-xs font-black uppercase text-vr-vino mb-2">📈 Nuevas Personas Ingresadas por Mes</h3>
           <div class="h-52"><canvas id="chartPastorMonthlyNew"></canvas></div>
         </div>
 
         <!-- Tablas Detalladas Consolidación -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase text-vr-orange mb-2">📋 Tabla por Consolidador</h3>
+            <h3 class="text-xs font-black uppercase text-vr-vino mb-2">📋 Tabla por Consolidador</h3>
             <div id="pastorConsolTableLeaders" class="overflow-x-auto text-xs"></div>
           </div>
           <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase text-vr-orange mb-2">🎉 Resumen Actividades de Integración</h3>
+            <h3 class="text-xs font-black uppercase text-vr-vino mb-2">🎉 Resumen Actividades de Integración</h3>
             <div id="pastorConsolIntegracionSummary" class="text-xs"></div>
           </div>
         </div>
@@ -608,8 +608,8 @@
             <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏠 Visitas Pastorales Pendientes</h3>
             <div id="pastorVisitasList" class="space-y-2 max-h-64 overflow-y-auto"></div>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-orange-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase tracking-wider text-vr-orange mb-2">🙏 Peticiones de Oración Activas</h3>
+          <div class="bg-white rounded-2xl p-4 border border-vr-vino/30 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-vr-vino mb-2">🙏 Peticiones de Oración Activas</h3>
             <div id="pastorPeticionesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
           </div>
         </div>
@@ -629,17 +629,17 @@
   <!-- ========================================================================= -->
   <div id="newConsolidacionModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
-      <div class="bg-vr-orange text-white px-5 py-3.5 flex items-center justify-between">
+      <div class="bg-vr-vino text-white px-5 py-3.5 flex items-center justify-between">
         <div>
           <h2 class="text-base font-black">🤝 Registrar Persona Nueva</h2>
-          <p class="text-[11px] text-orange-100">Se guarda en Consolidación, Padrón de Servicio y Asistencia de hoy</p>
+          <p class="text-[11px] text-rose-100">Se guarda en Consolidación, Padrón de Servicio y Asistencia de hoy</p>
         </div>
         <button onclick="closeNewConsolidacionModal()" class="p-1 text-white/80 hover:text-white">✕</button>
       </div>
       <form id="formNewConsolidacion" onsubmit="saveNewConsolidacion(event)" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
         <div>
           <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
-          <input type="text" id="ncNombre" required placeholder="Ej. María Fernanda Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-vr-orange focus:outline-none">
+          <input type="text" id="ncNombre" required placeholder="Ej. María Fernanda Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-vr-vino focus:outline-none">
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -721,7 +721,7 @@
         </div>
         <div class="pt-2 flex space-x-2">
           <button type="button" onclick="closeNewConsolidacionModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
-          <button type="submit" class="flex-1 py-2.5 bg-vr-orange hover:bg-orange-600 text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar y Registrar Hoy</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-vino hover:bg-vr-vinoDark text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar y Registrar Hoy</button>
         </div>
       </form>
     </div>
@@ -800,7 +800,7 @@
   <div id="newIntegracionModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3 pb-2 border-b">
-        <h2 class="text-base font-black text-vr-orange">🎉 Agregar Invitado a Integración</h2>
+        <h2 class="text-base font-black text-vr-vino">🎉 Agregar Invitado a Integración</h2>
         <button onclick="closeNewIntegracionModal()" class="text-gray-400 hover:text-gray-600">✕</button>
       </div>
       <form id="formNewIntegracion" onsubmit="saveNewIntegracion(event)" class="space-y-3 text-sm">
@@ -845,7 +845,7 @@
         </div>
         <div class="pt-2 flex space-x-2">
           <button type="button" onclick="closeNewIntegracionModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
-          <button type="submit" class="flex-1 py-2.5 bg-vr-orange hover:bg-orange-600 text-white rounded-xl font-black text-xs shadow tap-effect">✓ Guardar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-vino hover:bg-vr-vinoDark text-white rounded-xl font-black text-xs shadow tap-effect">✓ Guardar</button>
         </div>
       </form>
     </div>
@@ -887,7 +887,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=4.2"></script>
-  <script src="modules.js?v=4.2"></script>
+  <script src="app.js?v=4.3"></script>
+  <script src="modules.js?v=4.3"></script>
 </body>
 </html>
