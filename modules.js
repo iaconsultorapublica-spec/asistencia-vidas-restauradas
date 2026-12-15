@@ -191,14 +191,14 @@ function switchConsolTab(tab) {
     vSeg.classList.remove("hidden");
     vInt.classList.add("hidden");
     if (bottomBar) bottomBar.classList.remove("hidden");
-    tSeg.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-purple-700 text-white shadow tap-effect";
+    tSeg.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-vr-orange text-white shadow tap-effect";
     tInt.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-100 tap-effect";
     renderConsolidacion();
   } else {
     vSeg.classList.add("hidden");
     vInt.classList.remove("hidden");
     if (bottomBar) bottomBar.classList.add("hidden");
-    tInt.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-purple-700 text-white shadow tap-effect";
+    tInt.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-vr-orange text-white shadow tap-effect";
     tSeg.className = "flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:bg-gray-100 tap-effect";
     renderIntegracion();
   }
@@ -306,7 +306,7 @@ function renderConsolidacion() {
             <button onclick="openEditConsolidacionModal(${r.id})" class="tap-effect px-2.5 py-1.5 rounded-xl bg-vr-blue/10 hover:bg-vr-blue/20 text-vr-blue font-black text-[11px]">✏️ Seguimiento</button>
           </div>
         </div>
-        ${r.peticion_oracion && r.peticion_oracion !== "N/A" && r.peticion_oracion !== "NINGUNA" ? `<div class="bg-purple-50/70 border border-purple-100 rounded-xl px-2.5 py-1.5 text-xs text-purple-900"><strong class="font-black">🙏 Oración:</strong> ${r.peticion_oracion}</div>` : ""}
+        ${r.peticion_oracion && r.peticion_oracion !== "N/A" && r.peticion_oracion !== "NINGUNA" ? `<div class="bg-orange-50/70 border border-orange-100 rounded-xl px-2.5 py-1.5 text-xs text-orange-950"><strong class="font-black">🙏 Oración:</strong> ${r.peticion_oracion}</div>` : ""}
         ${r.seguimiento ? `<div class="bg-gray-50 border border-gray-100 rounded-xl px-2.5 py-1.5 text-xs text-gray-700"><strong class="font-bold">📝 Seguimiento${r.fecha_seguimiento ? ` (${r.fecha_seguimiento})` : ""}:</strong> ${r.seguimiento}</div>` : ""}
       </div>
     `;
@@ -811,7 +811,7 @@ function renderPastorConsolidacion() {
         datasets: [{
           label: "Activos",
           data: leaderStats.map(l => l.activos),
-          backgroundColor: "#6D28D9",
+          backgroundColor: "#FF5722",
           borderRadius: 6
         }]
       },
@@ -839,9 +839,9 @@ function renderPastorConsolidacion() {
 
   // Tabla por Consolidador
   document.getElementById("pastorConsolTableLeaders").innerHTML = `<table class="w-full text-left border-collapse">
-    <thead><tr class="bg-purple-800 text-white"><th class="p-2 rounded-tl-lg">Consolidador</th><th class="p-2 text-center">Total</th><th class="p-2 text-center">Activos</th><th class="p-2 text-center">Cierres</th><th class="p-2 text-right rounded-tr-lg">Retención</th></tr></thead>
+    <thead><tr class="bg-vr-orange text-white"><th class="p-2 rounded-tl-lg">Consolidador</th><th class="p-2 text-center">Total</th><th class="p-2 text-center">Activos</th><th class="p-2 text-center">Cierres</th><th class="p-2 text-right rounded-tr-lg">Retención</th></tr></thead>
     <tbody class="divide-y divide-gray-100">${leaderStats.map(l => `
-      <tr class="hover:bg-gray-50"><td class="p-2 font-black">${l.leader}</td><td class="p-2 text-center font-bold">${l.total}</td><td class="p-2 text-center font-black text-emerald-700">${l.activos}</td><td class="p-2 text-center text-gray-500">${l.cierres}</td><td class="p-2 text-right font-black text-purple-800">${l.pct}%</td></tr>
+      <tr class="hover:bg-gray-50"><td class="p-2 font-black">${l.leader}</td><td class="p-2 text-center font-bold">${l.total}</td><td class="p-2 text-center font-black text-emerald-700">${l.activos}</td><td class="p-2 text-center text-gray-500">${l.cierres}</td><td class="p-2 text-right font-black text-vr-orange">${l.pct}%</td></tr>
     `).join("")}</tbody>
   </table>`;
 
@@ -873,8 +873,8 @@ function renderPastorConsolidacion() {
   document.getElementById("pastorPeticionesList").innerHTML = peticionesActivas.length === 0
     ? `<p class="text-xs text-gray-500">No hay peticiones registradas en este periodo.</p>`
     : peticionesActivas.slice(0, 30).map(r => `
-      <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-100 text-xs">
-        <div class="flex justify-between font-black text-purple-900"><span>${r.nombre}</span><span class="text-[10px] font-bold text-purple-600">${r.mes} ${r.anio}</span></div>
+      <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-100 text-xs">
+        <div class="flex justify-between font-black text-vr-blue"><span>${r.nombre}</span><span class="text-[10px] font-bold text-vr-orange">${r.mes} ${r.anio}</span></div>
         <p class="text-gray-700 mt-0.5">🙏 ${r.peticion_oracion}</p>
       </div>
     `).join("");
