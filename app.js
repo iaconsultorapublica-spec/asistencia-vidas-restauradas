@@ -1,4 +1,39 @@
 
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoCN-QUak4GpP8Ip5NKSytpqCbs6zylTAOAg_hsLEJdsRImOF1TDbu0x7Ry2hGpf0/exec";
+
+// Re-mapear asistencia por nombre cuando cambia el listado/numeración desde la nube
+function remapAttendanceByName(oldMembers, newMembers) {
+  if (!attendance || !Array.isArray(oldMembers) || oldMembers.length === 0 || !Array.isArray(newMembers)) return;
+  const oldIdToNormName = {};
+  oldMembers.forEach(m => {
+    if (m && m.id !== undefined && m.nombre) {
+      oldIdToNormName[String(m.id)] = normalizeText(m.nombre);
+    }
+  });
+
+  const normNameToNewId = {};
+  newMembers.forEach(m => {
+    if (m && m.id !== undefined && m.nombre) {
+      normNameToNewId[normalizeText(m.nombre)] = m.id;
+    }
+  });
+
+  Object.keys(attendance).forEach(dateId => {
+    const oldDayMap = attendance[dateId];
+    if (!oldDayMap) return;
+    const newDayMap = {};
+    Object.keys(oldDayMap).forEach(oldIdKey => {
+      if (!oldDayMap[oldIdKey]) return;
+      const normName = oldIdToNormName[String(oldIdKey)];
+      if (normName && normNameToNewId[normName] !== undefined) {
+        newDayMap[normNameToNewId[normName]] = true;
+      }
+    });
+    attendance[dateId] = newDayMap;
+  });
+  saveAttendance();
+}
+
 // Sincronización manual forzada desde el botón de la cabecera
 async function manualSyncFromCloud() {
   try {
@@ -6,7 +41,9 @@ async function manualSyncFromCloud() {
     if (res.ok) {
       const data = await res.json();
       if (data && data.success && data.members && data.members.length > 0) {
+        const oldMembers = members;
         members = data.members;
+        remapAttendanceByName(oldMembers, members);
         saveMembers();
         renderApp();
         alert("✅ ¡Sincronización exitosa!\n\nSe cargaron " + members.length + " miembros directamente desde Google Drive.");
@@ -232,7 +269,9 @@ async function syncMembersFromCloud() {
     }
 
     if (data && data.success && data.members && data.members.length > 0) {
+      const oldMembers = members;
       members = data.members;
+      remapAttendanceByName(oldMembers, members);
       saveMembers();
       renderApp();
       console.log("✅ Directorio sincronizado desde Google Drive:", members.length);
@@ -812,7 +851,7 @@ async function syncToExcelBackend() {
   members.forEach(m => {
     if (currentMap[m.id]) {
       presentIds.push(Number(m.id));
-      presentNames.push(m.nombre);
+      presentNames.push(String(m.nombre || "").trim().toUpperCase());
     }
   });
 
@@ -828,8 +867,6 @@ async function syncToExcelBackend() {
     allMembers: members,
     timestamp: new Date().toISOString()
   };
-
-  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoCN-QUak4GpP8Ip5NKSytpqCbs6zylTAOAg_hsLEJdsRImOF1TDbu0x7Ry2hGpf0/exec";
 
   try {
     // 1. Enviar a Google Drive (Google Apps Script)
@@ -937,20 +974,29 @@ function copyHex(hex) {
 // Eliminar / Dar de baja a una persona de la base de datos de la app
 function confirmDeleteMember(id, name) {
   if (confirm(`¿Estás seguro de eliminar a:\n\n"${name}"\n\nde la base de datos de asistencia?\n\nEsta persona ya no asistirá y será retirada del padrón.`)) {
-    // 1. Filtrar lista de miembros y re-numerar para que corra consecutivamente
-    members = members.filter(m => Number(m.id) !== Number(id));
-    members.forEach((m, idx) => {
-      m.id = idx + 1; // Correr numero consecutivamente (ej: si se borra 106, el 107 pasa a 106)
+    // 1. Filtrar lista de miembros y guardar mapa oldId -> newId antes de re-numerar
+    const idMap = {};
+    const remaining = members.filter(m => Number(m.id) !== Number(id));
+    remaining.forEach((m, idx) => {
+      const newId = idx + 1; // Correr numero consecutivamente (ej: si se borra 106, el 107 pasa a 106)
+      idMap[String(m.id)] = newId;
+      m.id = newId;
     });
+    members = remaining;
     saveMembers();
 
-    // 2. Limpiar registros de asistencia
+    // 2. Re-mapear registros de asistencia a los nuevos IDs para no borrar ni desplazar asistencias de otras personas
     if (attendance) {
       Object.keys(attendance).forEach(d => {
-        if (attendance[d]) {
-          delete attendance[d][id];
-          delete attendance[d][String(id)];
-        }
+        const oldDayMap = attendance[d];
+        if (!oldDayMap) return;
+        const newDayMap = {};
+        Object.keys(oldDayMap).forEach(oldIdKey => {
+          if (oldDayMap[oldIdKey] && idMap[String(oldIdKey)] !== undefined) {
+            newDayMap[idMap[String(oldIdKey)]] = true;
+          }
+        });
+        attendance[d] = newDayMap;
       });
       saveAttendance();
     }
