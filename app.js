@@ -445,6 +445,7 @@ function updateKPIs() {
 // Render Main App
 function renderApp() {
   updateKPIs();
+  renderBirthdayAlerts();
   
   const currentMap = attendance[currentSundayId] || {};
   const listContainer = document.getElementById("membersList");
@@ -1031,4 +1032,241 @@ function confirmDeleteMember(id, name) {
     renderApp();
     alert(`✅ "${name}" ha sido eliminado(a) con éxito de la base de datos y de Google Drive.`);
   }
+}
+
+// =============================================================================
+// ALERTAS DIARIAS DE CUMPLEAÑOS Y ENVÍO DE FELICITACIÓN POR WHATSAPP (IGLESIA)
+// =============================================================================
+const BIRTHDAY_MONTHS_ES = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const BIRTHDAY_MONTHS_FULL_ES = ["", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function getTodayDateKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getSentBirthdaysToday() {
+  try {
+    return JSON.parse(localStorage.getItem("church_birthday_sent_" + getTodayDateKey()) || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function markBirthdaySentToday(memberName) {
+  try {
+    const key = "church_birthday_sent_" + getTodayDateKey();
+    const sent = getSentBirthdaysToday();
+    sent[normalizeText(memberName)] = true;
+    localStorage.setItem(key, JSON.stringify(sent));
+  } catch (e) {}
+}
+
+function parseBirthDateParts(birthDateStr) {
+  if (!birthDateStr) return null;
+  const match = String(birthDateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+function getFirstNameCapitalized(fullName) {
+  const first = String(fullName || "").trim().split(/\s+/)[0] || "hermano(a)";
+  return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+}
+
+function buildChurchBirthdayMessage(fullName) {
+  const firstName = getFirstNameCapitalized(fullName);
+  return `¡Feliz cumpleaños, ${firstName}! 🎂🎉\n\n` +
+    `Desde tu familia en la Iglesia Cristiana Vidas Restauradas – Sede Tabio (Asambleas de Dios) damos gracias a Dios por tu vida en este día tan especial. Oramos para que este nuevo año esté lleno de Su presencia, salud, paz y nuevas fuerzas.\n\n` +
+    `"El Señor te bendiga y te guarde; el Señor te mire con agrado y te extienda su amor; el Señor te muestre su favor y te conceda la paz."\n` +
+    `— Números 6:24-26 📖✨\n\n` +
+    `¡Te enviamos un fuerte abrazo y las más ricas bendiciones de Dios! 🙏💛`;
+}
+
+function formatColombiaWhatsAppPhone(rawPhone) {
+  const digits = String(rawPhone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return "57" + digits;
+  if (digits.startsWith("57") && digits.length >= 12) return digits;
+  return digits;
+}
+
+function getBirthdaySummary() {
+  const now = new Date();
+  const todayYear = now.getFullYear();
+  const todayMonth = now.getMonth() + 1;
+  const todayDay = now.getDate();
+  const todayStart = new Date(todayYear, todayMonth - 1, todayDay);
+
+  const todayList = [];
+  const upcomingList = [];
+
+  members.forEach(m => {
+    const parts = parseBirthDateParts(m.fecha_nacimiento);
+    if (!parts) return;
+
+    const isToday = (parts.month === todayMonth && parts.day === todayDay);
+    if (isToday) {
+      const turningAge = parts.year > 1900 ? (todayYear - parts.year) : null;
+      todayList.push({ member: m, parts, turningAge, daysUntil: 0 });
+      return;
+    }
+
+    let nextBday = new Date(todayYear, parts.month - 1, parts.day);
+    if (nextBday < todayStart) {
+      nextBday = new Date(todayYear + 1, parts.month - 1, parts.day);
+    }
+    const diffDays = Math.round((nextBday - todayStart) / (1000 * 60 * 60 * 24));
+    if (diffDays > 0 && diffDays <= 30) {
+      const turningAge = parts.year > 1900 ? (nextBday.getFullYear() - parts.year) : null;
+      upcomingList.push({ member: m, parts, turningAge, daysUntil: diffDays });
+    }
+  });
+
+  todayList.sort((a, b) => a.member.nombre.localeCompare(b.member.nombre));
+  upcomingList.sort((a, b) => a.daysUntil - b.daysUntil || a.member.nombre.localeCompare(b.member.nombre));
+
+  return { todayList, upcomingList };
+}
+
+function renderBirthdayCardHTML(item, isToday) {
+  const m = item.member;
+  const phoneClean = formatColombiaWhatsAppPhone(m.telefono);
+  const sentMap = getSentBirthdaysToday();
+  const alreadySent = isToday && !!sentMap[normalizeText(m.nombre)];
+  const dateTag = `${item.parts.day} ${BIRTHDAY_MONTHS_ES[item.parts.month]}`;
+  const ageText = item.turningAge && item.turningAge > 0 && item.turningAge < 120 ? ` · Cumple ${item.turningAge} años` : "";
+  const countdownText = isToday ? "🎉 ¡HOY!" : (item.daysUntil === 1 ? "Mañana" : `En ${item.daysUntil} días`);
+
+  let actionBtn = "";
+  if (phoneClean) {
+    const btnStyle = alreadySent
+      ? "bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200"
+      : "bg-[#25D366] hover:bg-[#1fb858] text-white shadow-sm";
+    const btnLabel = alreadySent ? "✓ Felicitado" : "💬 WhatsApp";
+    actionBtn = `
+      <button onclick="sendBirthdayWhatsApp(${m.id})" class="tap-effect px-3 py-2 rounded-xl font-black text-xs flex items-center space-x-1 flex-shrink-0 transition ${btnStyle}">
+        <span>${btnLabel}</span>
+      </button>
+    `;
+  } else {
+    actionBtn = `
+      <span class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-gray-100 text-gray-500 border border-gray-200 flex-shrink-0">
+        Sin teléfono
+      </span>
+    `;
+  }
+
+  return `
+    <div class="bg-white rounded-xl p-2.5 border ${isToday ? 'border-amber-200' : 'border-gray-200'} shadow-sm flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center space-x-1.5 mb-0.5">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isToday ? 'bg-vr-orange text-white' : 'bg-blue-100 text-vr-blue'}">${countdownText}</span>
+          <span class="text-[11px] font-bold text-gray-500">${dateTag}${ageText}</span>
+        </div>
+        <p class="font-black text-sm text-gray-900 truncate">${m.nombre}</p>
+        ${m.telefono ? `<p class="text-[11px] text-gray-500 font-medium">📱 ${m.telefono}</p>` : ""}
+      </div>
+      ${actionBtn}
+    </div>
+  `;
+}
+
+function renderBirthdayAlerts() {
+  const { todayList } = getBirthdaySummary();
+  const badge = document.getElementById("birthdayHeaderBadge");
+  const banner = document.getElementById("birthdayAlertBanner");
+  const bannerList = document.getElementById("birthdayTodayBannerList");
+
+  if (badge) {
+    if (todayList.length > 0) {
+      badge.textContent = todayList.length;
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  }
+
+  if (banner && bannerList) {
+    if (todayList.length > 0) {
+      bannerList.innerHTML = todayList.map(item => renderBirthdayCardHTML(item, true)).join("");
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+      bannerList.innerHTML = "";
+    }
+  }
+
+  // Si el modal de cumpleaños está abierto, refrescarlo también
+  const modal = document.getElementById("birthdaysModal");
+  if (modal && !modal.classList.contains("hidden")) {
+    renderBirthdaysModalContent();
+  }
+}
+
+function renderBirthdaysModalContent() {
+  const { todayList, upcomingList } = getBirthdaySummary();
+  const now = new Date();
+  const dateLabel = document.getElementById("birthdaysModalDateLabel");
+  if (dateLabel) {
+    dateLabel.textContent = `Hoy: ${now.getDate()} de ${BIRTHDAY_MONTHS_FULL_ES[now.getMonth() + 1]} de ${now.getFullYear()}`;
+  }
+
+  const todayContainer = document.getElementById("birthdaysModalTodayList");
+  if (todayContainer) {
+    if (todayList.length > 0) {
+      todayContainer.innerHTML = todayList.map(item => renderBirthdayCardHTML(item, true)).join("");
+    } else {
+      todayContainer.innerHTML = `<p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-3 text-center">Hoy no hay cumpleaños registrados en el padrón.</p>`;
+    }
+  }
+
+  const upcomingContainer = document.getElementById("birthdaysModalUpcomingList");
+  if (upcomingContainer) {
+    if (upcomingList.length > 0) {
+      upcomingContainer.innerHTML = upcomingList.map(item => renderBirthdayCardHTML(item, false)).join("");
+    } else {
+      upcomingContainer.innerHTML = `<p class="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-3 text-center">No hay cumpleaños registrados en los próximos 30 días.</p>`;
+    }
+  }
+
+  const previewEl = document.getElementById("birthdayMessagePreview");
+  if (previewEl) {
+    const sampleName = todayList[0]?.member?.nombre || upcomingList[0]?.member?.nombre || "Adriana";
+    previewEl.textContent = buildChurchBirthdayMessage(sampleName);
+  }
+}
+
+function openBirthdaysModal() {
+  renderBirthdaysModalContent();
+  const modal = document.getElementById("birthdaysModal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeBirthdaysModal() {
+  const modal = document.getElementById("birthdaysModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function sendBirthdayWhatsApp(memberId) {
+  const member = members.find(m => Number(m.id) === Number(memberId));
+  if (!member) return;
+  const phoneClean = formatColombiaWhatsAppPhone(member.telefono);
+  if (!phoneClean) {
+    alert(`"${member.nombre}" no tiene un número de teléfono registrado.`);
+    return;
+  }
+
+  const message = buildChurchBirthdayMessage(member.nombre);
+  const url = `https://wa.me/${phoneClean}?text=${encodeURIComponent(message)}`;
+  markBirthdaySentToday(member.nombre);
+  renderBirthdayAlerts();
+  window.open(url, "_blank", "noopener,noreferrer");
 }
