@@ -838,11 +838,11 @@ function renderPastorConsolidacion() {
     });
   }
 
-  // Tabla por Consolidador
+  // Tabla por Consolidador (al tocar una fila filtra automáticamente la Bitácora abajo)
   document.getElementById("pastorConsolTableLeaders").innerHTML = `<table class="w-full text-left border-collapse">
     <thead><tr class="bg-vr-vino text-white"><th class="p-2 rounded-tl-lg">Consolidador</th><th class="p-2 text-center">Total</th><th class="p-2 text-center">Activos</th><th class="p-2 text-center">Cierres</th><th class="p-2 text-right rounded-tr-lg">Retención</th></tr></thead>
     <tbody class="divide-y divide-gray-100">${leaderStats.map(l => `
-      <tr class="hover:bg-gray-50"><td class="p-2 font-black">${l.leader}</td><td class="p-2 text-center font-bold">${l.total}</td><td class="p-2 text-center font-black text-emerald-700">${l.activos}</td><td class="p-2 text-center text-gray-500">${l.cierres}</td><td class="p-2 text-right font-black text-vr-vino">${l.pct}%</td></tr>
+      <tr onclick="filterPastorLogByLeader('${l.leader}')" class="hover:bg-[#F6E9E9]/60 cursor-pointer transition" title="Toca para ver la bitácora de ${l.leader}"><td class="p-2 font-black text-vr-blue underline decoration-dotted">${l.leader}</td><td class="p-2 text-center font-bold">${l.total}</td><td class="p-2 text-center font-black text-emerald-700">${l.activos}</td><td class="p-2 text-center text-gray-500">${l.cierres}</td><td class="p-2 text-right font-black text-vr-vino">${l.pct}%</td></tr>
     `).join("")}</tbody>
   </table>`;
 
@@ -898,6 +898,75 @@ function renderPastorConsolidacion() {
         </div>
       `;
     }).join("");
+
+  renderPastorFollowUpLog();
+}
+
+function filterPastorLogByLeader(leaderName) {
+  const sel = document.getElementById("pastorLogConsolidador");
+  if (sel) sel.value = leaderName;
+  renderPastorFollowUpLog();
+  document.getElementById("pastorFollowUpLogList")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderPastorFollowUpLog() {
+  const container = document.getElementById("pastorFollowUpLogList");
+  if (!container) return;
+
+  const yearVal = document.getElementById("pastorConsolPeriod")?.value || "2026";
+  const leaderFilter = document.getElementById("pastorLogConsolidador")?.value || "TODOS";
+  const q = normalizeText(document.getElementById("pastorLogSearch")?.value || "");
+
+  let rows = yearVal === "TODOS"
+    ? [...consolidacionRecords]
+    : consolidacionRecords.filter(r => String(r.anio) === yearVal);
+
+  if (leaderFilter !== "TODOS") {
+    rows = rows.filter(r => String(r.consolidador || "").toUpperCase() === leaderFilter);
+  }
+  if (q) {
+    rows = rows.filter(r => normalizeText(`${r.nombre} ${r.consolidador} ${r.seguimiento} ${r.visita} ${r.situacion}`).includes(q));
+  }
+
+  // Ordenar por fecha de seguimiento más reciente primero
+  rows.sort((a, b) => String(b.fecha_seguimiento || "").localeCompare(String(a.fecha_seguimiento || "")) || Number(b.id) - Number(a.id));
+
+  if (rows.length === 0) {
+    container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">No hay actividades de seguimiento registradas con esos filtros.</p>`;
+    return;
+  }
+
+  container.innerHTML = rows.map(r => {
+    const safeName = String(r.nombre || "").replace(/'/g, "\\'");
+    const s = String(r.situacion || "ASISTENTE").toUpperCase();
+    let sitClass = "bg-emerald-100 text-emerald-800";
+    if (s.includes("OCASIONAL") || s.includes("OCACIONAL")) sitClass = "bg-amber-100 text-amber-800";
+    else if (s.includes("ESTUDIANTE")) sitClass = "bg-blue-100 text-blue-800";
+    else if (s.includes("MIEMBRO")) sitClass = "bg-indigo-100 text-indigo-800";
+    else if (s.includes("CIERRE") || s.includes("HIST")) sitClass = "bg-gray-200 text-gray-600";
+
+    const cross = getAttendanceCrossInfo(r.nombre);
+    const attText = cross.lastSeen ? `Últ. asist: ${formatDateShortES(cross.lastSeen)}` : "";
+    const visitaReal = r.visita && r.visita !== "N/A" ? `<p class="text-[11px] text-amber-900 mt-0.5"><strong>🏠 Visita:</strong> ${r.visita}</p>` : "";
+
+    return `
+      <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 hover:border-vr-vino/50 transition text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="openPersonProfile('${safeName}')" class="font-black text-sm text-vr-blue hover:underline text-left">${r.nombre}</button>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${sitClass}">${s}</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span class="px-2 py-0.5 rounded-full font-black bg-[#F6E9E9] text-vr-vino">👤 ${r.consolidador || "Sin asignar"}</span>
+            ${r.fecha_seguimiento ? `<span class="font-bold text-gray-500">📅 ${r.fecha_seguimiento}</span>` : ""}
+          </div>
+        </div>
+        <p class="text-gray-800 leading-snug"><strong class="text-vr-vino">📝 Actividad:</strong> ${r.seguimiento || "Sin nota de seguimiento registrada aún."}</p>
+        ${visitaReal}
+        ${attText ? `<p class="text-[10px] font-bold text-emerald-700 mt-1">✅ ${attText}</p>` : ""}
+      </div>
+    `;
+  }).join("");
 }
 
 function exportPastorMonthlyExcel() {
