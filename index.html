@@ -137,7 +137,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v4.5</span>
+              <span>🔄</span><span>v4.6</span>
             </button>
           </div>
         </div>
@@ -798,8 +798,12 @@
           </div>
         </div>
         <div>
-          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📝 Nota de Seguimiento</label>
-          <textarea id="ecSeguimiento" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-xl"></textarea>
+          <label class="block text-[11px] font-black text-vr-vino uppercase mb-1">📝 Agregar Nuevo Seguimiento (se acumula con fecha)</label>
+          <textarea id="ecNuevoSeguimiento" rows="2" placeholder="Ej. Se llamó hoy, está bien y confirma asistencia el domingo..." class="w-full px-3 py-2 border-2 border-vr-vino/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-vr-vino"></textarea>
+        </div>
+        <div id="ecHistorialBox" class="hidden">
+          <label class="block text-[10px] font-black text-gray-500 uppercase mb-1">📜 Historial Cronológico Guardado</label>
+          <div id="ecHistorialPrevio" class="max-h-28 overflow-y-auto bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs text-gray-700 whitespace-pre-line leading-relaxed"></div>
         </div>
         <div>
           <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">🏠 Visita Pastoral</label>
@@ -928,7 +932,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=4.5"></script>
-  <script src="modules.js?v=4.5"></script>
+  <script src="app.js?v=4.6"></script>
+  <script src="modules.js?v=4.6"></script>
 </body>
 </html>

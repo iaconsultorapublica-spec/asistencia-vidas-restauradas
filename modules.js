@@ -308,7 +308,7 @@ function renderConsolidacion() {
           </div>
         </div>
         ${r.peticion_oracion && r.peticion_oracion !== "N/A" && r.peticion_oracion !== "NINGUNA" ? `<div class="bg-[#F6E9E9]/80 border border-vr-vino/20 rounded-xl px-2.5 py-1.5 text-xs text-[#4A1E1E]"><strong class="font-black">🙏 Oración:</strong> ${r.peticion_oracion}</div>` : ""}
-        ${r.seguimiento ? `<div class="bg-gray-50 border border-gray-100 rounded-xl px-2.5 py-1.5 text-xs text-gray-700"><strong class="font-bold">📝 Seguimiento${r.fecha_seguimiento ? ` (${r.fecha_seguimiento})` : ""}:</strong> ${r.seguimiento}</div>` : ""}
+        ${r.seguimiento ? `<div class="bg-gray-50 border border-gray-100 rounded-xl px-2.5 py-1.5 text-xs text-gray-700 whitespace-pre-line"><strong class="font-bold">📝 Historial de Seguimiento${r.fecha_seguimiento ? ` (últ: ${r.fecha_seguimiento})` : ""}:</strong>\n${r.seguimiento}</div>` : ""}
       </div>
     `;
   }).join("");
@@ -356,7 +356,7 @@ function saveNewConsolidacion(e) {
     motivo_llegada: document.getElementById("ncMotivo").value,
     quien_invita: document.getElementById("ncQuienInvita").value.trim(),
     peticion_oracion: document.getElementById("ncPeticion").value.trim(),
-    seguimiento: "PRIMERA VISITA REGISTRADA",
+    seguimiento: `[${formatDateDMY(todayISO)}] PRIMERA VISITA REGISTRADA`,
     fecha_seguimiento: todayISO,
     visita: "N/A",
     situacion: "ASISTENTE"
@@ -408,6 +408,12 @@ function saveNewConsolidacion(e) {
   alert(`✅ ¡${nombre} registrado(a) con éxito!\n\n• Guardado en Consolidación (Consolidador: ${record.consolidador})\n• Agregado al Padrón de Servicio\n• Marcado(a) PRESENTE hoy automáticamente`);
 }
 
+function formatDateDMY(isoDate) {
+  const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return isoDate || "";
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
 function openEditConsolidacionModal(id) {
   const rec = consolidacionRecords.find(r => Number(r.id) === Number(id));
   if (!rec) return;
@@ -416,8 +422,17 @@ function openEditConsolidacionModal(id) {
   document.getElementById("ecSituacion").value = rec.situacion || "ASISTENTE";
   document.getElementById("ecConsolidador").value = rec.consolidador || "ANA";
   document.getElementById("ecTelefono").value = rec.telefono || "";
-  document.getElementById("ecFechaSeg").value = rec.fecha_seguimiento || getTodayDateKey();
-  document.getElementById("ecSeguimiento").value = rec.seguimiento || "";
+  document.getElementById("ecFechaSeg").value = getTodayDateKey();
+  document.getElementById("ecNuevoSeguimiento").value = "";
+  const histBox = document.getElementById("ecHistorialBox");
+  const histPrev = document.getElementById("ecHistorialPrevio");
+  if (rec.seguimiento && String(rec.seguimiento).trim()) {
+    histPrev.textContent = rec.seguimiento;
+    histBox.classList.remove("hidden");
+  } else {
+    histPrev.textContent = "";
+    histBox.classList.add("hidden");
+  }
   document.getElementById("ecVisita").value = rec.visita || "N/A";
   document.getElementById("ecPeticion").value = rec.peticion_oracion || "";
   document.getElementById("editConsolidacionModal").classList.remove("hidden");
@@ -433,20 +448,31 @@ function saveEditConsolidacion(e) {
   const rec = consolidacionRecords.find(r => Number(r.id) === id);
   if (!rec) return;
 
+  const fechaSeg = document.getElementById("ecFechaSeg").value || getTodayDateKey();
+  const nuevaNota = document.getElementById("ecNuevoSeguimiento").value.trim();
+
   rec.situacion = document.getElementById("ecSituacion").value;
   rec.consolidador = document.getElementById("ecConsolidador").value;
   rec.telefono = document.getElementById("ecTelefono").value.trim();
-  rec.fecha_seguimiento = document.getElementById("ecFechaSeg").value || getTodayDateKey();
-  rec.seguimiento = document.getElementById("ecSeguimiento").value.trim();
   rec.visita = document.getElementById("ecVisita").value.trim() || "N/A";
   rec.peticion_oracion = document.getElementById("ecPeticion").value.trim();
+
+  if (nuevaNota) {
+    const entry = `[${formatDateDMY(fechaSeg)}] ${nuevaNota}`;
+    const prev = String(rec.seguimiento || "").trim();
+    rec.seguimiento = prev ? `${entry}\n${prev}` : entry;
+    rec.fecha_seguimiento = fechaSeg;
+  } else if (!rec.fecha_seguimiento) {
+    rec.fecha_seguimiento = fechaSeg;
+  }
 
   saveConsolidacionLocal();
   closeEditConsolidacionModal();
   renderConsolidacion();
+  if (currentRole === "pastor") renderPastorDashboard();
 
   postToBackend({ action: "update_consolidacion", record: rec });
-  alert(`✅ Seguimiento de "${rec.nombre}" actualizado y guardado en Google Drive.`);
+  alert(`✅ Seguimiento de "${rec.nombre}" agregado al historial y guardado en Google Drive.`);
 }
 
 // --- SUB-MÓDULO ACTIVIDADES DE INTEGRACIÓN ---
@@ -961,7 +987,7 @@ function renderPastorFollowUpLog() {
             ${r.fecha_seguimiento ? `<span class="font-bold text-gray-500">📅 ${r.fecha_seguimiento}</span>` : ""}
           </div>
         </div>
-        <p class="text-gray-800 leading-snug"><strong class="text-vr-vino">📝 Actividad:</strong> ${r.seguimiento || "Sin nota de seguimiento registrada aún."}</p>
+        <div class="text-gray-800 leading-snug whitespace-pre-line"><strong class="text-vr-vino">📝 Historial de Actividad:</strong>\n${r.seguimiento || "Sin nota de seguimiento registrada aún."}</div>
         ${visitaReal}
         ${attText ? `<p class="text-[10px] font-bold text-emerald-700 mt-1">✅ ${attText}</p>` : ""}
       </div>
@@ -1122,7 +1148,7 @@ function openPersonProfile(rawName, memberIdOpt) {
           <div><span class="text-gray-400 font-bold">Invitado por:</span> <strong class="text-gray-800">${consol.quien_invita || "—"}</strong></div>
         </div>
         ${consol.peticion_oracion ? `<div class="bg-[#F6E9E9]/80 border border-vr-vino/20 rounded-xl p-2 text-xs text-[#4A1E1E]"><strong>🙏 Petición de oración:</strong> ${consol.peticion_oracion}</div>` : ""}
-        ${consol.seguimiento ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs text-gray-700"><strong>📝 Último seguimiento${consol.fecha_seguimiento ? ` (${consol.fecha_seguimiento})` : ""}:</strong> ${consol.seguimiento}</div>` : ""}
+        ${consol.seguimiento ? `<div class="bg-gray-50 border border-gray-200 rounded-xl p-2 text-xs text-gray-700 whitespace-pre-line"><strong>📝 Historial de Seguimiento${consol.fecha_seguimiento ? ` (últ: ${consol.fecha_seguimiento})` : ""}:</strong>\n${consol.seguimiento}</div>` : ""}
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-xs text-amber-900"><strong>🏠 Visita Pastoral:</strong> ${consol.visita || "N/A"}</div>
       </div>
     `;
