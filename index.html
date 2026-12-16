@@ -137,7 +137,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v4.8</span>
+              <span>🔄</span><span>v4.9</span>
             </button>
           </div>
         </div>
@@ -969,8 +969,84 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: EDITAR DATOS PERSONALES (SINCRONIZA DIRECTORIO + CONSOLIDACIÓN)    -->
+  <!-- ========================================================================= -->
+  <div id="editPersonModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-vr-blue text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-vr-orange">
+        <div>
+          <h2 class="text-base font-black">✏️ Editar Datos Personales</h2>
+          <p class="text-[11px] text-blue-200">Corrige nombre, fecha de nacimiento, teléfono o ubicación en todo el sistema</p>
+        </div>
+        <button onclick="closeEditPersonModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formEditPerson" onsubmit="saveEditPerson(event)" class="p-4 overflow-y-auto space-y-3 flex-1 text-sm">
+        <input type="hidden" id="epOldNombre">
+        <input type="hidden" id="epMemberId">
+        <input type="hidden" id="epConsolId">
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombres y Apellidos *</label>
+          <input type="text" id="epNombre" required class="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-vr-blue focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono / WhatsApp</label>
+            <input type="tel" id="epTelefono" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-vr-blue uppercase mb-1">🎂 Fecha de Nacimiento</label>
+            <input type="date" id="epFechaNac" onchange="updateEditPersonAgePreview()" oninput="updateEditPersonAgePreview()" class="w-full px-3 py-2 border-2 border-vr-blue/40 rounded-xl">
+          </div>
+        </div>
+        <div id="epAgePreview" class="hidden p-2.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between text-xs">
+          <span class="text-gray-700 font-semibold">🎂 Edad calculada: <strong id="epAgeText" class="text-vr-blue font-black">--</strong></span>
+          <span id="epGroupBadge" class="px-2.5 py-0.5 rounded-full font-black bg-vr-blue text-white text-[11px]">--</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Dirección / Barrio</label>
+            <input type="text" id="epDireccion" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Municipio</label>
+            <input type="text" id="epMunicipio" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Estado Civil</label>
+            <select id="epEstadoCivil" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="">Sin especificar</option>
+              <option value="SOLTERO">SOLTERO(A)</option>
+              <option value="CASADO">CASADO(A)</option>
+              <option value="UNIÓN LIBRE">UNIÓN LIBRE</option>
+              <option value="DIVORCIADO">DIVORCIADO(A)</option>
+              <option value="VIUDO">VIUDO(A)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Horario de Contacto</label>
+            <select id="epHorario" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="">Sin especificar</option>
+              <option value="A CUALQUIER">CUALQUIER HORA</option>
+              <option value="MAÑANA">MAÑANA</option>
+              <option value="TARDE">TARDE</option>
+              <option value="TARDE - NOCHE">TARDE - NOCHE</option>
+              <option value="NOCHE">NOCHE</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeEditPersonModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-blue hover:bg-blue-900 text-white rounded-xl font-black text-xs shadow-md tap-effect">✓ Guardar Datos</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="members.js"></script>
-  <script src="app.js?v=4.8"></script>
-  <script src="modules.js?v=4.8"></script>
+  <script src="app.js?v=4.9"></script>
+  <script src="modules.js?v=4.9"></script>
 </body>
 </html>

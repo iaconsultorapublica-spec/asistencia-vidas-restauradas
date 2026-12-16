@@ -1219,13 +1219,15 @@ function openPersonProfile(rawName, memberIdOpt) {
 
   // Botones de acción
   const phoneClean = formatColombiaWhatsAppPhone(phone);
+  const safeDispName = String(displayName || "").replace(/'/g, "\\'");
   let actionsHTML = "";
   if (phoneClean) {
     actionsHTML += `<a href="https://wa.me/${phoneClean}" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-3 bg-[#25D366] text-white font-black text-xs rounded-xl text-center shadow tap-effect">💬 WhatsApp</a>`;
   }
-  actionsHTML += `<button onclick="copyPersonProfileSummary()" class="flex-1 py-2.5 px-3 bg-vr-blue text-white font-black text-xs rounded-xl shadow tap-effect">📋 Copiar Informe</button>`;
+  actionsHTML += `<button onclick="openEditPersonModal('${safeDispName}', ${member ? member.id : 0}, ${consol ? consol.id : 0})" class="flex-1 py-2.5 px-3 bg-vr-orange text-white font-black text-xs rounded-xl shadow tap-effect">✏️ Editar Datos</button>`;
+  actionsHTML += `<button onclick="copyPersonProfileSummary()" class="py-2.5 px-3 bg-vr-blue text-white font-black text-xs rounded-xl shadow tap-effect">📋 Copiar</button>`;
   if (consol) {
-    actionsHTML += `<button onclick="closePersonProfile(); openEditConsolidacionModal(${consol.id});" class="py-2.5 px-3 bg-vr-vino text-white font-black text-xs rounded-xl shadow tap-effect">✏️ Editar</button>`;
+    actionsHTML += `<button onclick="closePersonProfile(); openEditConsolidacionModal(${consol.id});" class="py-2.5 px-3 bg-vr-vino text-white font-black text-xs rounded-xl shadow tap-effect">📝 Seguim.</button>`;
   }
   document.getElementById("ppActions").innerHTML = actionsHTML;
 
@@ -1245,4 +1247,111 @@ function copyPersonProfileSummary() {
   } else {
     prompt("Copia el informe:", lastProfileSummaryText);
   }
+}
+
+// =============================================================================
+// 5. EDITAR DATOS PERSONALES DESDE LA APP (DIRECTORIO + CONSOLIDACIÓN)
+// =============================================================================
+function updateEditPersonAgePreview() {
+  const val = document.getElementById("epFechaNac")?.value || "";
+  const box = document.getElementById("epAgePreview");
+  if (!box) return;
+  if (!val) {
+    box.classList.add("hidden");
+    return;
+  }
+  const { age, group } = getAgeAndGroupFromBirthDate(val);
+  document.getElementById("epAgeText").textContent = (age !== null ? `${age} años` : "--");
+  document.getElementById("epGroupBadge").textContent = group;
+  box.classList.remove("hidden");
+}
+
+function openEditPersonModal(rawName, memberId, consolId) {
+  closePersonProfile();
+  const member = (memberId ? members.find(m => Number(m.id) === Number(memberId)) : null) || findMatchingMemberByName(rawName);
+  const consol = (consolId ? consolidacionRecords.find(r => Number(r.id) === Number(consolId)) : null) || findMatchingConsolidacionByName(rawName);
+
+  const curName = (member && member.nombre) || (consol && consol.nombre) || String(rawName || "").toUpperCase();
+  document.getElementById("epOldNombre").value = curName;
+  document.getElementById("epMemberId").value = member ? member.id : "";
+  document.getElementById("epConsolId").value = consol ? consol.id : "";
+  document.getElementById("epNombre").value = curName;
+  document.getElementById("epTelefono").value = (member && member.telefono) || (consol && consol.telefono) || "";
+  const rawBday = (member && member.fecha_nacimiento) || (consol && consol.fecha_nacimiento) || "";
+  document.getElementById("epFechaNac").value = /^\d{4}-\d{2}-\d{2}/.test(rawBday) ? rawBday.slice(0, 10) : "";
+  document.getElementById("epDireccion").value = (consol && consol.direccion) || "";
+  document.getElementById("epMunicipio").value = (consol && consol.municipio) || "";
+  document.getElementById("epEstadoCivil").value = (consol && consol.estado_civil) || "";
+  document.getElementById("epHorario").value = (consol && consol.horario) || "";
+
+  updateEditPersonAgePreview();
+  document.getElementById("editPersonModal").classList.remove("hidden");
+}
+
+function closeEditPersonModal() {
+  document.getElementById("editPersonModal").classList.add("hidden");
+}
+
+function saveEditPerson(e) {
+  e.preventDefault();
+  const oldNombre = document.getElementById("epOldNombre").value.trim().toUpperCase();
+  const newNombre = document.getElementById("epNombre").value.trim().toUpperCase();
+  const memberId = Number(document.getElementById("epMemberId").value || 0);
+  const consolId = Number(document.getElementById("epConsolId").value || 0);
+  const telefono = document.getElementById("epTelefono").value.trim();
+  const fechaNac = document.getElementById("epFechaNac").value;
+  const direccion = document.getElementById("epDireccion").value.trim();
+  const municipio = document.getElementById("epMunicipio").value.trim().toUpperCase();
+  const estadoCivil = document.getElementById("epEstadoCivil").value;
+  const horario = document.getElementById("epHorario").value;
+  const { age, group } = getAgeAndGroupFromBirthDate(fechaNac);
+
+  // Actualizar en Padrón de Servicio local
+  const member = (memberId ? members.find(m => Number(m.id) === memberId) : null) || findMatchingMemberByName(oldNombre);
+  if (member) {
+    member.nombre = newNombre;
+    member.telefono = telefono;
+    member.fecha_nacimiento = fechaNac;
+    member.edad = age !== null ? age : "";
+    member.grupo = fechaNac ? group : member.grupo;
+    saveMembers();
+  }
+
+  // Actualizar en Consolidación local
+  const consol = (consolId ? consolidacionRecords.find(r => Number(r.id) === consolId) : null) || findMatchingConsolidacionByName(oldNombre);
+  if (consol) {
+    consol.nombre = newNombre;
+    consol.telefono = telefono;
+    consol.fecha_nacimiento = fechaNac;
+    consol.edad = age !== null ? String(age) : "";
+    if (direccion !== "") consol.direccion = direccion;
+    if (municipio !== "") consol.municipio = municipio;
+    if (estadoCivil !== "") consol.estado_civil = estadoCivil;
+    if (horario !== "") consol.horario = horario;
+    saveConsolidacionLocal();
+  }
+
+  closeEditPersonModal();
+  renderApp();
+  if (currentRole === "consolidacion") renderConsolidacion();
+  else if (currentRole === "pastor") renderPastorDashboard();
+
+  postToBackend({
+    action: "update_member_profile",
+    profile: {
+      old_nombre: oldNombre,
+      nombre: newNombre,
+      member_id: member ? member.id : 0,
+      consol_id: consol ? consol.id : 0,
+      telefono,
+      fecha_nacimiento: fechaNac,
+      edad: age !== null ? String(age) : "",
+      direccion,
+      municipio,
+      estado_civil: estadoCivil,
+      horario
+    }
+  });
+
+  alert(`✅ Datos personales de "${newNombre}" actualizados en el Padrón, Consolidación y Google Drive.`);
 }
