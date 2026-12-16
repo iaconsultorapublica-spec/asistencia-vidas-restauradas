@@ -1203,14 +1203,15 @@ function renderBirthdayCardHTML(item, isToday) {
     `;
   }
 
+  const safeBdayName = String(m.nombre || "").replace(/'/g, "\\'");
   return `
     <div class="bg-white rounded-xl p-2.5 border ${isToday ? 'border-amber-200' : 'border-gray-200'} shadow-sm flex items-center justify-between gap-2">
-      <div class="min-w-0 flex-1">
+      <div onclick="openPersonProfile('${safeBdayName}', ${m.id})" class="min-w-0 flex-1 cursor-pointer group" title="Toca para ver el informe completo">
         <div class="flex items-center space-x-1.5 mb-0.5">
           <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isToday ? 'bg-vr-orange text-white' : 'bg-blue-100 text-vr-blue'}">${countdownText}</span>
           <span class="text-[11px] font-bold text-gray-500">${dateTag}${ageText}</span>
         </div>
-        <p class="font-black text-sm text-gray-900 truncate">${m.nombre}</p>
+        <p class="font-black text-sm text-gray-900 group-hover:text-vr-blue group-hover:underline truncate">${m.nombre}</p>
         ${m.telefono ? `<p class="text-[11px] text-gray-500 font-medium">📱 ${m.telefono}</p>` : ""}
       </div>
       ${actionBtn}

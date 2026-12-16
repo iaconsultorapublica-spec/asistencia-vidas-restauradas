@@ -1107,7 +1107,10 @@ function openPersonProfile(rawName, memberIdOpt) {
   const displayName = (member && member.nombre) || (consol && consol.nombre) || String(rawName || "").toUpperCase();
   const phone = (member && member.telefono) || (consol && consol.telefono) || "";
   const birthDate = (member && member.fecha_nacimiento) || (consol && consol.fecha_nacimiento) || "";
-  const age = (member && member.edad) || (consol && consol.edad) || "";
+  const ageVal = (member && member.edad !== "" && member.edad !== null && member.edad !== undefined)
+    ? member.edad
+    : ((consol && consol.edad !== "" && consol.edad !== null && consol.edad !== undefined) ? consol.edad : "");
+  const age = ageVal;
   const group = (member && member.grupo) || "";
   const gender = (consol && consol.genero) || (member && member.genero === "F" ? "FEMENINO" : (member && member.genero === "M" ? "MASCULINO" : ""));
 
@@ -1142,7 +1145,7 @@ function openPersonProfile(rawName, memberIdOpt) {
         <div><span class="text-gray-400 font-bold">Teléfono:</span> <strong class="text-gray-800">${phone || "No registrado"}</strong></div>
         <div><span class="text-gray-400 font-bold">Género:</span> <strong class="text-gray-800">${gender || "—"}</strong></div>
         <div><span class="text-gray-400 font-bold">Nacimiento:</span> <strong class="text-gray-800">${birthDate || "—"}</strong></div>
-        <div><span class="text-gray-400 font-bold">Edad:</span> <strong class="text-gray-800">${age ? age + " años" : "—"}</strong></div>
+        <div><span class="text-gray-400 font-bold">Edad:</span> <strong class="text-gray-800">${age !== "" ? age + " años" : "—"}</strong></div>
         ${consol && consol.estado_civil ? `<div><span class="text-gray-400 font-bold">Estado Civil:</span> <strong class="text-gray-800">${consol.estado_civil}</strong></div>` : ""}
         ${consol && consol.horario ? `<div><span class="text-gray-400 font-bold">Horario:</span> <strong class="text-gray-800">${consol.horario}</strong></div>` : ""}
         ${consol && (consol.direccion || consol.municipio) ? `<div class="col-span-2"><span class="text-gray-400 font-bold">Ubicación:</span> <strong class="text-gray-800">${[consol.direccion, consol.municipio].filter(Boolean).join(" · ")}</strong></div>` : ""}
