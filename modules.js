@@ -214,11 +214,13 @@ function isVisitaPendiente(visitaStr, segStr) {
 function renderConsolidacion() {
   const q = normalizeText(document.getElementById("consolSearchInput")?.value || "");
   const anio = document.getElementById("consolFilterAnio")?.value || "2026";
+  const mes = document.getElementById("consolFilterMes")?.value || "TODOS";
   const cons = document.getElementById("consolFilterConsolidador")?.value || "TODOS";
   const sit = document.getElementById("consolFilterSituacion")?.value || "ACTIVOS";
 
   const filtered = consolidacionRecords.filter(r => {
     if (anio !== "TODOS" && String(r.anio) !== anio) return false;
+    if (mes !== "TODOS" && String(r.mes || "").toUpperCase() !== mes) return false;
     if (cons !== "TODOS" && String(r.consolidador || "").toUpperCase() !== cons) return false;
     const s = String(r.situacion || "").toUpperCase();
     if (sit === "ACTIVOS") {
