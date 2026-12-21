@@ -3,16 +3,17 @@
 // Portal de Roles (Servicio / Consolidación / Pastor) + Integración + Informes
 // =============================================================================
 
-let currentRole = null; // 'servicio' | 'consolidacion' | 'pastor'
-let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion'
+let currentRole = null; // 'servicio' | 'consolidacion' | 'goticas' | 'pastor'
+let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion' | 'goticas'
 let consolidacionRecords = [];
 let integracionRecords = [];
-let pastorCharts = { attendance: null, groups: null, situacion: null, consolidadores: null, monthlyNew: null };
+let goticasRecords = [];
+let pastorCharts = { attendance: null, groups: null, situacion: null, consolidadores: null, monthlyNew: null, goticasMonth: null, goticasTop: null };
 
 const MESES_ES_UPPER = ["", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-// Cargar caché local de consolidación e integración al iniciar
+// Cargar caché local de consolidación, integración y goticas al iniciar
 (function initModulesCache() {
   try {
     const sc = localStorage.getItem("church_consolidacion_records");
@@ -22,6 +23,10 @@ const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ag
     const si = localStorage.getItem("church_integracion_records");
     if (si) integracionRecords = JSON.parse(si);
   } catch (e) {}
+  try {
+    const sg = localStorage.getItem("church_goticas_records");
+    if (sg) goticasRecords = JSON.parse(sg);
+  } catch (e) {}
 })();
 
 function saveConsolidacionLocal() {
@@ -30,6 +35,10 @@ function saveConsolidacionLocal() {
 
 function saveIntegracionLocal() {
   try { localStorage.setItem("church_integracion_records", JSON.stringify(integracionRecords)); } catch (e) {}
+}
+
+function saveGoticasLocal() {
+  try { localStorage.setItem("church_goticas_records", JSON.stringify(goticasRecords)); } catch (e) {}
 }
 
 function applyCloudConsolidacion(list) {
@@ -42,14 +51,21 @@ function applyCloudIntegracion(list) {
   saveIntegracionLocal();
 }
 
+function applyCloudGoticas(list) {
+  goticasRecords = Array.isArray(list) ? list : [];
+  saveGoticasLocal();
+}
+
 function onCloudDataUpdated() {
   const statusEl = document.getElementById("portalSyncStatus");
   if (statusEl) {
-    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consolidación · v4.0</span>`;
+    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${goticasRecords.length} goticas · v5.0</span>`;
   }
   if (currentRole === "consolidacion") {
     renderConsolidacion();
     renderIntegracion();
+  } else if (currentRole === "goticas") {
+    renderGoticas();
   } else if (currentRole === "pastor") {
     renderPastorDashboard();
   }
@@ -68,11 +84,13 @@ function enterRole(role) {
   // Ocultar todas las vistas y barras específicas
   document.getElementById("viewServicio").classList.add("hidden");
   document.getElementById("viewConsolidacion").classList.add("hidden");
+  document.getElementById("viewGoticas").classList.add("hidden");
   document.getElementById("viewPastor").classList.add("hidden");
   document.getElementById("servicioSundayBar").classList.add("hidden");
   document.getElementById("servicioKpiBar").classList.add("hidden");
   document.getElementById("servicioBottomBar").classList.add("hidden");
   document.getElementById("consolidacionBottomBar").classList.add("hidden");
+  document.getElementById("goticasBottomBar").classList.add("hidden");
 
   const badge = document.getElementById("currentRoleBadge");
   if (role === "servicio") {
@@ -88,6 +106,11 @@ function enterRole(role) {
     document.getElementById("consolidacionBottomBar").classList.remove("hidden");
     renderConsolidacion();
     renderIntegracion();
+  } else if (role === "goticas") {
+    badge.textContent = "Goticas de Amor";
+    document.getElementById("viewGoticas").classList.remove("hidden");
+    document.getElementById("goticasBottomBar").classList.remove("hidden");
+    renderGoticas();
   } else if (role === "pastor") {
     badge.textContent = "Pastor";
     document.getElementById("viewPastor").classList.remove("hidden");
@@ -577,6 +600,7 @@ function backToPastorHome() {
   document.getElementById("pastorHomeCards").classList.remove("hidden");
   document.getElementById("pastorDetailServicio").classList.add("hidden");
   document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
+  document.getElementById("pastorDetailGoticas").classList.add("hidden");
   renderPastorHomeCards();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -584,14 +608,18 @@ function backToPastorHome() {
 function openPastorMinistry(ministry) {
   currentPastorView = ministry;
   document.getElementById("pastorHomeCards").classList.add("hidden");
+  document.getElementById("pastorDetailServicio").classList.add("hidden");
+  document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
+  document.getElementById("pastorDetailGoticas").classList.add("hidden");
   if (ministry === "servicio") {
     document.getElementById("pastorDetailServicio").classList.remove("hidden");
-    document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
     renderPastorServicio();
-  } else {
+  } else if (ministry === "consolidacion") {
     document.getElementById("pastorDetailConsolidacion").classList.remove("hidden");
-    document.getElementById("pastorDetailServicio").classList.add("hidden");
     renderPastorConsolidacion();
+  } else if (ministry === "goticas") {
+    document.getElementById("pastorDetailGoticas").classList.remove("hidden");
+    renderPastorGoticas();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -600,6 +628,7 @@ function renderPastorDashboard() {
   renderPastorHomeCards();
   if (currentPastorView === "servicio") renderPastorServicio();
   else if (currentPastorView === "consolidacion") renderPastorConsolidacion();
+  else if (currentPastorView === "goticas") renderPastorGoticas();
 }
 
 function renderPastorHomeCards() {
@@ -631,6 +660,17 @@ function renderPastorHomeCards() {
   document.getElementById("cardConsolTotal").textContent = consol2026.length;
   document.getElementById("cardConsolActivos").textContent = activos2026.length;
   document.getElementById("cardConsolVisitas").textContent = visitasPend.length;
+
+  // Goticas de Amor card
+  const gotTotal = goticasRecords.length;
+  const gotFams = new Set(goticasRecords.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
+  const gotItems = goticasRecords.reduce((a, r) => a + (Number(r.cant_items) || 0), 0);
+  const elGT = document.getElementById("cardGoticasTotal");
+  if (elGT) elGT.textContent = gotTotal;
+  const elGF = document.getElementById("cardGoticasFamilias");
+  if (elGF) elGF.textContent = gotFams;
+  const elGI = document.getElementById("cardGoticasItems");
+  if (elGI) elGI.textContent = gotItems;
 }
 
 function renderPastorServicio() {
@@ -1062,6 +1102,14 @@ function exportPastorMonthlyExcel() {
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(consolRows), "Consolidacion_Completa");
 
+  const gotRows = [
+    ["ID", "Fecha", "Año", "Mes", "Beneficiario", "Tipo", "Teléfono", "Elementos Entregados", "Otros Elementos", "Cant. Items", "Responsable / Observaciones"]
+  ];
+  goticasRecords.forEach(r => {
+    gotRows.push([r.id, r.fecha, r.anio, r.mes, r.beneficiario, r.tipo_beneficiario, r.telefono, r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotRows), "Goticas_de_Amor");
+
   XLSX.writeFile(wb, `Informe_Pastoral_VidasRestauradas_${getTodayDateKey()}.xlsx`);
 }
 
@@ -1113,6 +1161,10 @@ function openPersonProfile(rawName, memberIdOpt) {
   const age = ageVal;
   const group = (member && member.grupo) || "";
   const gender = (consol && consol.genero) || (member && member.genero === "F" ? "FEMENINO" : (member && member.genero === "M" ? "MASCULINO" : ""));
+  const estadoCivil = (member && member.estado_civil) || (consol && consol.estado_civil) || "";
+  const horario = (member && member.horario) || (consol && consol.horario) || "";
+  const direccion = (member && member.direccion) || (consol && consol.direccion) || "";
+  const municipio = (member && member.municipio) || (consol && consol.municipio) || "";
 
   document.getElementById("ppName").textContent = displayName;
 
@@ -1146,9 +1198,9 @@ function openPersonProfile(rawName, memberIdOpt) {
         <div><span class="text-gray-400 font-bold">Género:</span> <strong class="text-gray-800">${gender || "—"}</strong></div>
         <div><span class="text-gray-400 font-bold">Nacimiento:</span> <strong class="text-gray-800">${birthDate || "—"}</strong></div>
         <div><span class="text-gray-400 font-bold">Edad:</span> <strong class="text-gray-800">${age !== "" ? age + " años" : "—"}</strong></div>
-        ${consol && consol.estado_civil ? `<div><span class="text-gray-400 font-bold">Estado Civil:</span> <strong class="text-gray-800">${consol.estado_civil}</strong></div>` : ""}
-        ${consol && consol.horario ? `<div><span class="text-gray-400 font-bold">Horario:</span> <strong class="text-gray-800">${consol.horario}</strong></div>` : ""}
-        ${consol && (consol.direccion || consol.municipio) ? `<div class="col-span-2"><span class="text-gray-400 font-bold">Ubicación:</span> <strong class="text-gray-800">${[consol.direccion, consol.municipio].filter(Boolean).join(" · ")}</strong></div>` : ""}
+        <div><span class="text-gray-400 font-bold">Estado Civil:</span> <strong class="text-gray-800">${estadoCivil || "—"}</strong></div>
+        <div><span class="text-gray-400 font-bold">Horario:</span> <strong class="text-gray-800">${horario || "—"}</strong></div>
+        <div class="col-span-2"><span class="text-gray-400 font-bold">Ubicación:</span> <strong class="text-gray-800">${[direccion, municipio].filter(Boolean).join(" · ") || "—"}</strong></div>
       </div>
     </div>
 
@@ -1282,10 +1334,10 @@ function openEditPersonModal(rawName, memberId, consolId) {
   document.getElementById("epTelefono").value = (member && member.telefono) || (consol && consol.telefono) || "";
   const rawBday = (member && member.fecha_nacimiento) || (consol && consol.fecha_nacimiento) || "";
   document.getElementById("epFechaNac").value = /^\d{4}-\d{2}-\d{2}/.test(rawBday) ? rawBday.slice(0, 10) : "";
-  document.getElementById("epDireccion").value = (consol && consol.direccion) || "";
-  document.getElementById("epMunicipio").value = (consol && consol.municipio) || "";
-  document.getElementById("epEstadoCivil").value = (consol && consol.estado_civil) || "";
-  document.getElementById("epHorario").value = (consol && consol.horario) || "";
+  document.getElementById("epDireccion").value = (member && member.direccion) || (consol && consol.direccion) || "";
+  document.getElementById("epMunicipio").value = (member && member.municipio) || (consol && consol.municipio) || "";
+  document.getElementById("epEstadoCivil").value = (member && member.estado_civil) || (consol && consol.estado_civil) || "";
+  document.getElementById("epHorario").value = (member && member.horario) || (consol && consol.horario) || "";
 
   updateEditPersonAgePreview();
   document.getElementById("editPersonModal").classList.remove("hidden");
@@ -1317,6 +1369,10 @@ function saveEditPerson(e) {
     member.fecha_nacimiento = fechaNac;
     member.edad = age !== null ? age : "";
     member.grupo = fechaNac ? group : member.grupo;
+    member.direccion = direccion;
+    member.municipio = municipio;
+    member.estado_civil = estadoCivil;
+    member.horario = horario;
     saveMembers();
   }
 
@@ -1357,4 +1413,326 @@ function saveEditPerson(e) {
   });
 
   alert(`✅ Datos personales de "${newNombre}" actualizados en el Padrón, Consolidación y Google Drive.`);
+}
+
+// =============================================================================
+// 6. PROGRAMA GOTICAS DE AMOR (MERCADOS SOLIDARIOS + INFORME PASTORAL)
+// =============================================================================
+const CANASTA_FAMILIAR_CATEGORIAS = [
+  {
+    titulo: "🌾 Granos y Básicos",
+    items: ["Arroz", "Frijol", "Lenteja", "Garbanzo", "Arveja", "Pasta / Espagueti", "Harina de maíz (Arepa)", "Harina de trigo", "Avena", "Maicena"]
+  },
+  {
+    titulo: "🧴 Despensa y Cocina",
+    items: ["Aceite", "Azúcar", "Panela", "Sal", "Café", "Chocolate", "Leche", "Atún / Sardinas", "Huevos", "Galletas / Pan"]
+  },
+  {
+    titulo: "🥕 Frutas y Verduras",
+    items: ["Papa", "Plátano", "Yuca", "Tomate", "Cebolla", "Zanahoria", "Frutas variadas", "Verduras variadas"]
+  },
+  {
+    titulo: "🧼 Aseo Personal y Hogar",
+    items: ["Jabón de baño", "Jabón de ropa / Detergente", "Papel higiénico", "Crema dental", "Champú", "Cloro / Desinfectante"]
+  }
+];
+
+let goticasBasketSelection = {}; // { "Arroz": 2, "Aceite": 1 }
+
+function renderGoticasBasketChecklist() {
+  const container = document.getElementById("ngBasketChecklist");
+  if (!container) return;
+
+  container.innerHTML = CANASTA_FAMILIAR_CATEGORIAS.map(cat => `
+    <div class="bg-gray-50 rounded-2xl p-2.5 border border-gray-200">
+      <p class="text-[11px] font-black text-vr-blue mb-2">${cat.titulo}</p>
+      <div class="flex flex-wrap gap-1.5">
+        ${cat.items.map(item => {
+          const qty = goticasBasketSelection[item] || 0;
+          const active = qty > 0;
+          const safeItem = item.replace(/'/g, "\\'");
+          if (active) {
+            return `
+              <div class="inline-flex items-center bg-sky-700 text-white rounded-xl text-xs font-bold shadow-sm overflow-hidden">
+                <button type="button" onclick="adjustGoticasItem('${safeItem}', -1)" class="px-2 py-1 hover:bg-sky-800 font-black">−</button>
+                <span class="px-1.5 py-1">${item} <strong class="text-sky-200">x${qty}</strong></span>
+                <button type="button" onclick="adjustGoticasItem('${safeItem}', 1)" class="px-2 py-1 hover:bg-sky-800 font-black">+</button>
+              </div>
+            `;
+          }
+          return `
+            <button type="button" onclick="adjustGoticasItem('${safeItem}', 1)" class="tap-effect px-2.5 py-1 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-gray-300 hover:border-sky-500 hover:text-sky-800 transition">
+              + ${item}
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  const totalSelected = Object.values(goticasBasketSelection).reduce((a, b) => a + b, 0);
+  const countEl = document.getElementById("ngSelectedCount");
+  if (countEl) countEl.textContent = `${totalSelected} artículo(s)`;
+}
+
+function adjustGoticasItem(itemName, delta) {
+  const next = (goticasBasketSelection[itemName] || 0) + delta;
+  if (next <= 0) delete goticasBasketSelection[itemName];
+  else goticasBasketSelection[itemName] = next;
+  renderGoticasBasketChecklist();
+}
+
+function searchGoticasMember(query) {
+  const box = document.getElementById("ngMemberSuggestions");
+  if (!box) return;
+  const q = normalizeText(query);
+  if (q.length < 2) {
+    box.classList.add("hidden");
+    return;
+  }
+  const matches = members.filter(m => normalizeText(m.nombre).includes(q)).slice(0, 8);
+  if (matches.length === 0) {
+    box.classList.add("hidden");
+    return;
+  }
+  box.innerHTML = matches.map(m => {
+    const safeN = String(m.nombre || "").replace(/'/g, "\\'");
+    const safeT = String(m.telefono || "").replace(/'/g, "\\'");
+    return `
+      <button type="button" onclick="selectGoticasMember('${safeN}', '${safeT}')" class="w-full text-left px-3 py-2 hover:bg-sky-50 border-b border-gray-100 last:border-0 flex items-center justify-between">
+        <span class="font-bold text-gray-900">${m.nombre}</span>
+        <span class="text-[10px] text-sky-700 font-black">Miembro #${m.id}</span>
+      </button>
+    `;
+  }).join("");
+  box.classList.remove("hidden");
+}
+
+function selectGoticasMember(nombre, telefono) {
+  document.getElementById("ngBeneficiario").value = nombre;
+  document.getElementById("ngTipo").value = "MIEMBRO";
+  if (telefono) document.getElementById("ngTelefono").value = telefono;
+  document.getElementById("ngMemberSuggestions").classList.add("hidden");
+}
+
+function openNewGoticasModal() {
+  document.getElementById("formNewGoticas").reset();
+  document.getElementById("ngFecha").value = getTodayDateKey();
+  document.getElementById("ngMemberSuggestions").classList.add("hidden");
+  goticasBasketSelection = {};
+  renderGoticasBasketChecklist();
+  document.getElementById("newGoticasModal").classList.remove("hidden");
+}
+
+function closeNewGoticasModal() {
+  document.getElementById("newGoticasModal").classList.add("hidden");
+}
+
+function saveNewGoticas(e) {
+  e.preventDefault();
+  const beneficiario = document.getElementById("ngBeneficiario").value.trim().toUpperCase();
+  if (!beneficiario) return;
+
+  const fecha = document.getElementById("ngFecha").value || getTodayDateKey();
+  const fParts = fecha.split("-");
+  const anio = fParts[0] || String(new Date().getFullYear());
+  const mes = MESES_ES_UPPER[parseInt(fParts[1], 10)] || MESES_ES_UPPER[new Date().getMonth() + 1];
+  const tipo = document.getElementById("ngTipo").value || "MIEMBRO";
+  const telefono = document.getElementById("ngTelefono").value.trim();
+  const otros = document.getElementById("ngOtros").value.trim();
+  const obs = document.getElementById("ngObs").value.trim();
+
+  const entries = Object.entries(goticasBasketSelection);
+  if (entries.length === 0 && !otros) {
+    alert("Selecciona al menos un elemento de la canasta familiar o escribe uno en 'Otros elementos'.");
+    return;
+  }
+
+  const elementosStr = entries.map(([k, qty]) => qty > 1 ? `${k} (x${qty})` : k).join(", ");
+  const cantItems = entries.reduce((acc, [, qty]) => acc + qty, 0) + (otros ? otros.split(",").filter(x => x.trim()).length : 0);
+  const nextId = goticasRecords.length > 0 ? Math.max(...goticasRecords.map(r => Number(r.id) || 0)) + 1 : 1;
+
+  const record = {
+    id: nextId,
+    fecha,
+    anio,
+    mes,
+    beneficiario,
+    tipo_beneficiario: tipo,
+    telefono,
+    elementos: elementosStr,
+    otros_elementos: otros,
+    cant_items: cantItems,
+    observaciones: obs
+  };
+
+  goticasRecords.push(record);
+  saveGoticasLocal();
+  closeNewGoticasModal();
+  renderGoticas();
+  if (currentRole === "pastor") renderPastorDashboard();
+
+  postToBackend({ action: "add_goticas", record });
+  alert(`💧 ¡Entrega de Goticas de Amor registrada!\n\nBeneficiario: ${beneficiario}\nArtículos: ${cantItems}\nGuardado en Google Sheets.`);
+}
+
+function deleteGoticasRecord(id, name) {
+  if (!confirm(`¿Eliminar el registro de entrega de "${name}"?`)) return;
+  goticasRecords = goticasRecords.filter(r => Number(r.id) !== Number(id));
+  saveGoticasLocal();
+  renderGoticas();
+  if (currentRole === "pastor") renderPastorDashboard();
+  postToBackend({ action: "delete_goticas", id: Number(id) });
+}
+
+function renderGoticas() {
+  const q = normalizeText(document.getElementById("goticasSearchInput")?.value || "");
+  const anio = document.getElementById("goticasFilterAnio")?.value || "TODOS";
+  const mes = document.getElementById("goticasFilterMes")?.value || "TODOS";
+
+  const filtered = goticasRecords.filter(r => {
+    if (anio !== "TODOS" && String(r.anio) !== anio) return false;
+    if (mes !== "TODOS" && String(r.mes || "").toUpperCase() !== mes) return false;
+    if (q) {
+      const hay = normalizeText(`${r.beneficiario} ${r.elementos} ${r.otros_elementos} ${r.observaciones}`);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const now = new Date();
+  const curMonthName = MESES_ES_UPPER[now.getMonth() + 1];
+  const curYearStr = String(now.getFullYear());
+  const thisMonthCount = goticasRecords.filter(r => String(r.anio) === curYearStr && String(r.mes).toUpperCase() === curMonthName).length;
+  const uniqueFams = new Set(filtered.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
+  const totalItems = filtered.reduce((acc, r) => acc + (Number(r.cant_items) || 0), 0);
+
+  document.getElementById("kpiGotTotal").textContent = filtered.length;
+  document.getElementById("kpiGotFamilias").textContent = uniqueFams;
+  document.getElementById("kpiGotMes").textContent = thisMonthCount;
+  document.getElementById("kpiGotItems").textContent = totalItems;
+
+  const container = document.getElementById("goticasListContainer");
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">Aún no hay entregas registradas en este filtro. Toca <strong>"💧➕ Registrar Entrega de Mercado"</strong> para crear la primera.</div>`;
+    return;
+  }
+
+  const sorted = [...filtered].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
+  container.innerHTML = sorted.map(r => {
+    const safeName = String(r.beneficiario || "").replace(/'/g, "\\'");
+    const isMember = r.tipo_beneficiario === "MIEMBRO";
+    const pills = [
+      ...String(r.elementos || "").split(",").map(s => s.trim()).filter(Boolean),
+      ...String(r.otros_elementos || "").split(",").map(s => s.trim()).filter(Boolean)
+    ];
+    return `
+      <div class="bg-white rounded-2xl p-3.5 border border-sky-200 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1 mb-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isMember ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">${isMember ? 'MIEMBRO' : 'EXTERNO'}</span>
+              <span class="text-[10px] font-bold text-gray-500">📅 ${r.fecha || (r.mes + " " + r.anio)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">🧺 ${r.cant_items || pills.length} art.</span>
+            </div>
+            <h3 onclick="openPersonProfile('${safeName}')" class="font-black text-base text-vr-blue hover:underline cursor-pointer leading-tight">${r.beneficiario}</h3>
+            ${r.telefono ? `<p class="text-xs text-gray-500">📱 ${r.telefono}</p>` : ""}
+          </div>
+          <button onclick="deleteGoticasRecord(${r.id}, '${safeName}')" title="Eliminar registro" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${pills.map(p => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-900 border border-sky-100">${p}</span>`).join("")}
+        </div>
+        ${r.observaciones ? `<p class="text-xs text-gray-600 bg-gray-50 rounded-xl px-2.5 py-1.5 border border-gray-100"><strong>📝 Nota:</strong> ${r.observaciones}</p>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderPastorGoticas() {
+  const yearVal = document.getElementById("pastorGoticasYear")?.value || "TODOS";
+  const monthVal = document.getElementById("pastorGoticasMonth")?.value || "TODOS";
+
+  const yearRows = yearVal === "TODOS" ? goticasRecords : goticasRecords.filter(r => String(r.anio) === yearVal);
+  const rows = monthVal === "TODOS" ? yearRows : yearRows.filter(r => String(r.mes || "").toUpperCase() === monthVal);
+
+  const total = rows.length;
+  const uniqueFams = new Set(rows.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
+  const totalItems = rows.reduce((a, r) => a + (Number(r.cant_items) || 0), 0);
+  const memCount = rows.filter(r => r.tipo_beneficiario === "MIEMBRO").length;
+  const extCount = total - memCount;
+
+  // Contar productos más entregados
+  const prodMap = {};
+  rows.forEach(r => {
+    const allItems = [
+      ...String(r.elementos || "").split(","),
+      ...String(r.otros_elementos || "").split(",")
+    ].map(s => s.trim()).filter(Boolean);
+    allItems.forEach(raw => {
+      const m = raw.match(/^(.+?)\s*\(x(\d+)\)$/i);
+      const name = m ? m[1].trim() : raw;
+      const qty = m ? parseInt(m[2], 10) : 1;
+      prodMap[name] = (prodMap[name] || 0) + qty;
+    });
+  });
+  const topProds = Object.entries(prodMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+  const periodTitle = (monthVal !== "TODOS" ? `${monthVal} ` : "") + (yearVal === "TODOS" ? "en total" : `de ${yearVal}`);
+  const narrative = total === 0
+    ? `Aún no se registran entregas del programa Goticas de Amor ${periodTitle}. Cuando el equipo registre el primer mercado desde la app, aquí aparecerán automáticamente el resumen, las gráficas y el inventario entregado.`
+    : `En el periodo seleccionado (${periodTitle}), el programa Goticas de Amor ha bendecido a ${uniqueFams} familia(s) con ${total} mercado(s) solidario(s), sumando ${totalItems} artículos de la canasta familiar (${memCount} entregas a miembros de la iglesia y ${extCount} a familias externas).` +
+      (topProds.length > 0 ? ` Los productos más entregados han sido: ${topProds.slice(0, 4).map(([k, v]) => `${k} (${v})`).join(", ")}.` : "");
+  document.getElementById("pastorGoticasNarrative").textContent = narrative;
+
+  document.getElementById("pGotKpiTotal").textContent = total;
+  document.getElementById("pGotKpiFamilias").textContent = uniqueFams;
+  document.getElementById("pGotKpiItems").textContent = totalItems;
+  document.getElementById("pGotKpiSplit").textContent = `${memCount} / ${extCount}`;
+
+  if (typeof Chart !== "undefined") {
+    const monthCounts = MESES_ES_UPPER.slice(1).map(mes => ({
+      short: mes.slice(0, 3),
+      count: yearRows.filter(r => String(r.mes || "").toUpperCase() === mes).length
+    }));
+    if (pastorCharts.goticasMonth) pastorCharts.goticasMonth.destroy();
+    pastorCharts.goticasMonth = new Chart(document.getElementById("chartPastorGoticasMonth"), {
+      type: "bar",
+      data: {
+        labels: monthCounts.map(m => `${m.short} (${m.count})`),
+        datasets: [{ label: "Mercados", data: monthCounts.map(m => m.count), backgroundColor: "#0369A1", borderRadius: 6 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    if (pastorCharts.goticasTop) pastorCharts.goticasTop.destroy();
+    pastorCharts.goticasTop = new Chart(document.getElementById("chartPastorGoticasTop"), {
+      type: "bar",
+      data: {
+        labels: topProds.length > 0 ? topProds.map(([k, v]) => `${k} (${v})`) : ["Sin datos"],
+        datasets: [{ label: "Unidades", data: topProds.length > 0 ? topProds.map(([, v]) => v) : [0], backgroundColor: "#0EA5E9", borderRadius: 6 }]
+      },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+    });
+  }
+
+  const tableEl = document.getElementById("pastorGoticasTable");
+  if (rows.length === 0) {
+    tableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay entregas registradas en este periodo.</p>`;
+  } else {
+    const sorted = [...rows].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+    tableEl.innerHTML = sorted.map(r => {
+      const safeName = String(r.beneficiario || "").replace(/'/g, "\\'");
+      return `
+        <div class="p-3 rounded-xl bg-sky-50/50 border border-sky-200 space-y-1">
+          <div class="flex justify-between items-center font-black">
+            <button onclick="openPersonProfile('${safeName}')" class="text-vr-blue hover:underline text-left">${r.beneficiario}</button>
+            <span class="text-[10px] text-sky-800">📅 ${r.fecha} · 🧺 ${r.cant_items} art.</span>
+          </div>
+          <p class="text-gray-700"><strong>Canasta:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
+          ${r.observaciones ? `<p class="text-gray-500"><strong>Nota:</strong> ${r.observaciones}</p>` : ""}
+        </div>
+      `;
+    }).join("");
+  }
 }

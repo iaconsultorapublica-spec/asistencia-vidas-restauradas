@@ -68,12 +68,16 @@ async function manualSyncFromCloud() {
         if (Array.isArray(data.integracion) && typeof applyCloudIntegracion === "function") {
           applyCloudIntegracion(data.integracion);
         }
+        if (Array.isArray(data.goticas) && typeof applyCloudGoticas === "function") {
+          applyCloudGoticas(data.goticas);
+        }
         saveMembers();
         renderApp();
         if (typeof onCloudDataUpdated === "function") onCloudDataUpdated();
         const syncedDays = data.attendance ? Object.keys(data.attendance).length : 0;
         const consolCount = Array.isArray(data.consolidacion) ? data.consolidacion.length : 0;
-        alert("✅ ¡Sincronización exitosa!\n\n• Miembros: " + members.length + (syncedDays > 0 ? "\n• Domingos con asistencia: " + syncedDays : "") + (consolCount > 0 ? "\n• Registros Consolidación: " + consolCount : ""));
+        const goticasCount = Array.isArray(data.goticas) ? data.goticas.length : 0;
+        alert("✅ ¡Sincronización exitosa!\n\n• Miembros: " + members.length + (syncedDays > 0 ? "\n• Domingos con asistencia: " + syncedDays : "") + (consolCount > 0 ? "\n• Registros Consolidación: " + consolCount : "") + "\n• Mercados Goticas de Amor: " + goticasCount);
         return;
       }
     }
@@ -307,6 +311,9 @@ async function syncMembersFromCloud() {
       }
       if (Array.isArray(data.integracion) && typeof applyCloudIntegracion === "function") {
         applyCloudIntegracion(data.integracion);
+      }
+      if (Array.isArray(data.goticas) && typeof applyCloudGoticas === "function") {
+        applyCloudGoticas(data.goticas);
       }
       saveMembers();
       renderApp();
