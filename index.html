@@ -666,6 +666,21 @@
           </button>
         </div>
 
+        <!-- ALERTA PASTORAL DE CITAS PROGRAMADAS Y VISITAS PENDIENTES -->
+        <div id="pastorCitasAlertBanner" class="hidden bg-white rounded-2xl p-4 border-2 border-emerald-400 shadow-md space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">🔔</span>
+              <div>
+                <p class="text-[10px] font-black uppercase tracking-wider text-emerald-700">Agenda Pastoral en Tiempo Real</p>
+                <h3 id="pastorCitasAlertTitle" class="text-sm sm:text-base font-black text-vr-blue">Citas Programadas y Visitas Pendientes</h3>
+              </div>
+            </div>
+            <div id="pastorCitasAlertBadges" class="flex items-center gap-1.5 text-[11px] font-black"></div>
+          </div>
+          <div id="pastorCitasAlertList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- TARJETA MINISTERIO DE SERVICIO -->
           <div onclick="openPastorMinistry('servicio')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-emerald-200 hover:border-emerald-500 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
@@ -977,16 +992,27 @@
           </div>
         </div>
 
-        <!-- Agenda Pastoral -->
+        <!-- Agenda Pastoral: Citas Programadas vs. Pendientes por Agendar -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">🏠 Visitas Pastorales Pendientes</h3>
-            <div id="pastorVisitasList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          <div class="bg-white rounded-2xl p-4 border-2 border-emerald-300 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800">📅 Citas Programadas (Agendadas)</h3>
+              <span id="pastorProgramadasBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">0</span>
+            </div>
+            <div id="pastorVisitasProgramadasList" class="space-y-2 max-h-72 overflow-y-auto"></div>
           </div>
-          <div class="bg-white rounded-2xl p-4 border border-vr-vino/30 shadow-sm">
-            <h3 class="text-xs font-black uppercase tracking-wider text-vr-vino mb-2">🙏 Peticiones de Oración Activas</h3>
-            <div id="pastorPeticionesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-black uppercase tracking-wider text-amber-800">⏳ Visitas Pendientes por Agendar</h3>
+              <span id="pastorPendientesBadge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800">0</span>
+            </div>
+            <div id="pastorVisitasList" class="space-y-2 max-h-72 overflow-y-auto"></div>
           </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-vr-vino/30 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-vr-vino mb-2">🙏 Peticiones de Oración Activas</h3>
+          <div id="pastorPeticionesList" class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
         </div>
 
         <!-- Bitácora de Actividad y Seguimiento por Consolidador -->
@@ -1749,8 +1775,44 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: AGENDAR O REPROGRAMAR CITA / VISITA PASTORAL                       -->
+  <!-- ========================================================================= -->
+  <div id="scheduleVisitaModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-emerald-700 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-emerald-300">
+        <div>
+          <h2 class="text-base font-black">📅 Agendar Cita / Visita Pastoral</h2>
+          <p id="svPersonName" class="text-[11px] text-emerald-100 font-bold"></p>
+        </div>
+        <button onclick="closeScheduleVisitaModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formScheduleVisita" onsubmit="saveScheduleVisita(event)" class="p-4 space-y-3 text-sm">
+        <input type="hidden" id="svConsolId">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📅 Fecha de la Cita *</label>
+            <input type="date" id="svFecha" required class="w-full px-3 py-2 border-2 border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">⏰ Hora</label>
+            <input type="time" id="svHora" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📍 Lugar / Notas de la Cita</label>
+          <input type="text" id="svNota" placeholder="Ej. Visita en su casa / Templo / Llamada" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeScheduleVisitaModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-black text-xs shadow-md tap-effect">📅✓ Confirmar Cita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="members.js"></script>
-  <script src="app.js?v=6.2"></script>
-  <script src="modules.js?v=6.2"></script>
+  <script src="app.js?v=6.3"></script>
+  <script src="modules.js?v=6.3"></script>
 </body>
 </html>

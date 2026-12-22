@@ -268,11 +268,146 @@ function switchConsolTab(tab) {
   }
 }
 
+function getVisitaInfo(visitaStr, segStr) {
+  const vRaw = String(visitaStr || "").trim();
+  const vNorm = normalizeText(vRaw);
+  const sNorm = normalizeText(segStr || "");
+
+  if (vNorm.includes("realizo") || vNorm.includes("realizada") || vNorm.includes("completada") || vNorm.includes("cancelada")) {
+    return { status: "REALIZADA", raw: vRaw, dateISO: "", timeStr: "", note: "" };
+  }
+  if ((!vNorm || vNorm === "n/a" || vNorm === "-") && (sNorm.includes("realizo") || sNorm.includes("realizada"))) {
+    return { status: "REALIZADA", raw: vRaw, dateISO: "", timeStr: "", note: "" };
+  }
+
+  // Extraer fecha YYYY-MM-DD y hora HH:MM si existen
+  const isoMatch = vRaw.match(/(\d{4}-\d{2}-\d{2})/);
+  const timeMatch = vRaw.match(/(\d{1,2}:\d{2})/);
+  const hasDateLike = !!isoMatch || /\b\d{1,2}\/\d{1,2}\b/.test(vRaw) || /\b\d{1,2}\s*(am|pm)\b/i.test(vRaw) ||
+    /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(vNorm);
+
+  if (
+    vNorm.includes("programada") ||
+    vNorm.includes("agendada") ||
+    vNorm.includes("cita") ||
+    vNorm.includes("confirmada") ||
+    hasDateLike
+  ) {
+    let note = vRaw
+      .replace(/^PROGRAMADA\s*:?\s*/i, "")
+      .replace(/^AGENDADA\s*:?\s*/i, "")
+      .replace(/\d{4}-\d{2}-\d{2}/, "")
+      .replace(/\d{1,2}:\d{2}/, "")
+      .replace(/^\s*[·\-–]\s*/, "")
+      .trim();
+    return {
+      status: "PROGRAMADA",
+      raw: vRaw,
+      dateISO: isoMatch ? isoMatch[1] : "",
+      timeStr: timeMatch ? timeMatch[1] : "",
+      note
+    };
+  }
+
+  const combined = (vNorm + " " + sNorm).trim();
+  if (combined && (combined.includes("pendiente") || combined.includes("programar") || combined.includes("visita pastoral"))) {
+    return { status: "PENDIENTE", raw: vRaw, dateISO: "", timeStr: "", note: "" };
+  }
+
+  return { status: "NINGUNA", raw: vRaw, dateISO: "", timeStr: "", note: "" };
+}
+
+function isVisitaProgramada(visitaStr, segStr) {
+  return getVisitaInfo(visitaStr, segStr).status === "PROGRAMADA";
+}
+
 function isVisitaPendiente(visitaStr, segStr) {
-  const combined = normalizeText((visitaStr || "") + " " + (segStr || ""));
-  if (!combined) return false;
-  if (combined.includes("realizo") || combined.includes("realizada") || combined.includes("cancelada")) return false;
-  return combined.includes("pendiente") || combined.includes("programar") || combined.includes("visita pastoral");
+  return getVisitaInfo(visitaStr, segStr).status === "PENDIENTE";
+}
+
+function getCitasProgramadasAndPendientes() {
+  const active = consolidacionRecords.filter(r => !String(r.situacion || "").toUpperCase().includes("CIERRE"));
+  const programadas = active
+    .map(r => ({ rec: r, info: getVisitaInfo(r.visita, r.seguimiento) }))
+    .filter(x => x.info.status === "PROGRAMADA")
+    .sort((a, b) => (a.info.dateISO || "9999-99-99").localeCompare(b.info.dateISO || "9999-99-99"));
+  const pendientes = active
+    .filter(r => getVisitaInfo(r.visita, r.seguimiento).status === "PENDIENTE");
+  return { programadas, pendientes };
+}
+
+function getCitaCountdownBadge(dateISO) {
+  if (!dateISO) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white">📅 AGENDADA</span>`;
+  const today = getTodayDateKey();
+  if (dateISO === today) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-orange text-white animate-pulse">🔔 ¡HOY!</span>`;
+  const d1 = new Date(today + "T00:00:00");
+  const d2 = new Date(dateISO + "T00:00:00");
+  const diff = Math.round((d2 - d1) / 86400000);
+  if (diff === 1) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white">⏰ MAÑANA</span>`;
+  if (diff < 0) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">⚠️ VENCIDA (${formatDateDMY(dateISO)})</span>`;
+  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-700 text-white">📅 ${formatDateDMY(dateISO)}</span>`;
+}
+
+function openScheduleVisitaModal(consolId) {
+  const rec = consolidacionRecords.find(r => Number(r.id) === Number(consolId));
+  if (!rec) return;
+  const info = getVisitaInfo(rec.visita, rec.seguimiento);
+  document.getElementById("svConsolId").value = rec.id;
+  document.getElementById("svPersonName").textContent = rec.nombre;
+  document.getElementById("svFecha").value = info.dateISO || getTodayDateKey();
+  document.getElementById("svHora").value = info.timeStr || "";
+  document.getElementById("svNota").value = info.note || rec.direccion || "";
+  document.getElementById("scheduleVisitaModal").classList.remove("hidden");
+}
+
+function closeScheduleVisitaModal() {
+  document.getElementById("scheduleVisitaModal").classList.add("hidden");
+}
+
+function saveScheduleVisita(e) {
+  e.preventDefault();
+  const id = Number(document.getElementById("svConsolId").value);
+  const rec = consolidacionRecords.find(r => Number(r.id) === id);
+  if (!rec) return;
+
+  const fecha = document.getElementById("svFecha").value || getTodayDateKey();
+  const hora = document.getElementById("svHora").value.trim();
+  const nota = document.getElementById("svNota").value.trim();
+
+  const visitaText = `PROGRAMADA: ${fecha}${hora ? " " + hora : ""}${nota ? " · " + nota : ""}`;
+  rec.visita = visitaText;
+
+  const logEntry = `[${formatDateDMY(getTodayDateKey())}] 📅 Cita pastoral agendada para ${formatDateDMY(fecha)}${hora ? " a las " + hora : ""}${nota ? " (" + nota + ")" : ""}`;
+  const prev = String(rec.seguimiento || "").trim();
+  rec.seguimiento = prev ? `${logEntry}\n${prev}` : logEntry;
+  rec.fecha_seguimiento = getTodayDateKey();
+
+  saveConsolidacionLocal();
+  closeScheduleVisitaModal();
+  if (currentRole === "consolidacion") renderConsolidacion();
+  if (currentRole === "pastor") renderPastorDashboard();
+
+  postToBackend({ action: "update_consolidacion", record: rec });
+  alert(`📅 ¡Cita programada con éxito!\n\nPersona: ${rec.nombre}\nFecha: ${formatDateDMY(fecha)}${hora ? " · " + hora : ""}\nYa aparece en la alerta de Citas Programadas del Panel del Pastor.`);
+}
+
+function markVisitaRealizada(consolId) {
+  const rec = consolidacionRecords.find(r => Number(r.id) === Number(consolId));
+  if (!rec) return;
+  if (!confirm(`¿Marcar la visita pastoral a "${rec.nombre}" como REALIZADA?`)) return;
+
+  const today = getTodayDateKey();
+  rec.visita = `REALIZADA (${formatDateDMY(today)})`;
+  const logEntry = `[${formatDateDMY(today)}] ✅ Visita pastoral realizada.`;
+  const prev = String(rec.seguimiento || "").trim();
+  rec.seguimiento = prev ? `${logEntry}\n${prev}` : logEntry;
+  rec.fecha_seguimiento = today;
+
+  saveConsolidacionLocal();
+  if (currentRole === "consolidacion") renderConsolidacion();
+  if (currentRole === "pastor") renderPastorDashboard();
+
+  postToBackend({ action: "update_consolidacion", record: rec });
 }
 
 function renderConsolidacion() {
@@ -700,13 +835,63 @@ function renderPastorHomeCards() {
     const s = String(r.situacion || "").toUpperCase();
     return s && !s.includes("CIERRE") && !s.includes("HIST");
   });
-  const visitasPend = consolidacionRecords.filter(r =>
-    !String(r.situacion || "").includes("CIERRE") && isVisitaPendiente(r.visita, r.seguimiento)
-  );
+  const { programadas: visitasProg, pendientes: visitasPend } = getCitasProgramadasAndPendientes();
 
   document.getElementById("cardConsolTotal").textContent = consol2026.length;
   document.getElementById("cardConsolActivos").textContent = activos2026.length;
   document.getElementById("cardConsolVisitas").textContent = visitasPend.length;
+
+  // Render Alerta Pastoral en la Portada del Pastor
+  const alertBanner = document.getElementById("pastorCitasAlertBanner");
+  const alertBadges = document.getElementById("pastorCitasAlertBadges");
+  const alertList = document.getElementById("pastorCitasAlertList");
+  if (alertBanner && alertBadges && alertList) {
+    if (visitasProg.length === 0 && visitasPend.length === 0) {
+      alertBanner.classList.add("hidden");
+    } else {
+      alertBanner.classList.remove("hidden");
+      alertBadges.innerHTML =
+        `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">📅 ${visitasProg.length} Agendada(s)</span>` +
+        `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">⏳ ${visitasPend.length} Sin agendar</span>`;
+
+      let html = "";
+      if (visitasProg.length > 0) {
+        html += visitasProg.map(({ rec, info }) => {
+          const safeName = String(rec.nombre || "").replace(/'/g, "\\'");
+          const phoneClean = formatColombiaWhatsAppPhone(rec.telefono);
+          return `
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  ${getCitaCountdownBadge(info.dateISO)}
+                  ${info.timeStr ? `<span class="font-black text-emerald-900">⏰ ${info.timeStr}</span>` : ""}
+                  <button onclick="openPersonProfile('${safeName}')" class="font-black text-vr-blue hover:underline text-left">${rec.nombre}</button>
+                </div>
+                <p class="text-gray-700">${info.note || info.raw} ${rec.telefono ? `· 📱 ${rec.telefono}` : ""}</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                ${phoneClean ? `<a href="https://wa.me/${phoneClean}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white font-black text-[10px]">💬</a>` : ""}
+                <button onclick="openScheduleVisitaModal(${rec.id})" class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-black text-[10px] hover:bg-emerald-100">📅 Cambiar</button>
+                <button onclick="markVisitaRealizada(${rec.id})" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white font-black text-[10px] hover:bg-emerald-800">✅ Realizada</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        html += `<p class="text-xs text-gray-500 bg-gray-50 p-2.5 rounded-xl border">Aún no hay citas con fecha agendada.</p>`;
+      }
+
+      if (visitasPend.length > 0) {
+        html += `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-amber-900">⏳ Tienes <strong>${visitasPend.length}</strong> visita(s) pendiente(s) por agendar fecha.</span>
+            <button onclick="openPastorMinistry('consolidacion')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] flex-shrink-0 tap-effect">Agendar →</button>
+          </div>
+        `;
+      }
+      alertList.innerHTML = html;
+    }
+  }
 
   // Goticas de Amor card
   const gotTotal = goticasRecords.length;
@@ -973,9 +1158,7 @@ function renderPastorConsolidacion() {
     const s = String(r.situacion || "").toUpperCase();
     return s && !s.includes("CIERRE") && !s.includes("HIST");
   });
-  const visitasPendientes = consolidacionRecords.filter(r =>
-    !String(r.situacion || "").includes("CIERRE") && isVisitaPendiente(r.visita, r.seguimiento)
-  );
+  const { programadas: visitasProgramadas, pendientes: visitasPendientes } = getCitasProgramadasAndPendientes();
   const peticionesActivas = activeRows.filter(r => {
     const p = String(r.peticion_oracion || "").trim().toUpperCase();
     return p && p !== "N/A" && p !== "NINGUNA" && p !== "SIN PETICIÓN" && p !== "-";
@@ -991,7 +1174,7 @@ function renderPastorConsolidacion() {
       (monthVal === "TODOS" && peakMonth && peakMonth.count > 0 ? ` (mes con mayor ingreso: ${peakMonth.mes} con ${peakMonth.count} personas). ` : ". ") +
       `Actualmente ${activos} personas (${retPct}%) continúan activas en seguimiento: ${sitCounts["ASISTENTE"]} Asistentes regulares, ${sitCounts["ASISTENTE OCASIONAL"]} Asistentes ocasionales, ${sitCounts["ESTUDIANTE 1N"]} Estudiantes de Primer Nivel y ${sitCounts["MIEMBRO"]} Miembros; mientras ${cierres} cerraron seguimiento. ` +
       (topLeader && topLeader.activos > 0 ? `El consolidador con mayor seguimiento activo es ${topLeader.leader} (${topLeader.activos} activos). ` : "") +
-      `En la agenda pastoral hay ${visitasPendientes.length} visita(s) pendiente(s) y ${peticionesActivas.length} petición(es) de oración activa(s).`;
+      `En la agenda pastoral hay ${visitasProgramadas.length} cita(s) programada(s), ${visitasPendientes.length} visita(s) pendiente(s) por agendar y ${peticionesActivas.length} petición(es) de oración activa(s).`;
   }
   document.getElementById("pastorConsolNarrative").textContent = narrative;
 
@@ -1080,16 +1263,62 @@ function renderPastorConsolidacion() {
     </div>
   `;
 
-  // Listas Pastorales
+  // Listas Pastorales: Citas Programadas vs Pendientes por Agendar
+  const progBadge = document.getElementById("pastorProgramadasBadge");
+  if (progBadge) progBadge.textContent = visitasProgramadas.length;
+  const pendBadge = document.getElementById("pastorPendientesBadge");
+  if (pendBadge) pendBadge.textContent = visitasPendientes.length;
+
+  const progEl = document.getElementById("pastorVisitasProgramadasList");
+  if (progEl) {
+    progEl.innerHTML = visitasProgramadas.length === 0
+      ? `<p class="text-xs text-gray-500">No hay citas agendadas todavía. Toca <strong>"📅 Agendar Cita"</strong> en una visita pendiente.</p>`
+      : visitasProgramadas.map(({ rec, info }) => {
+        const safeName = String(rec.nombre || "").replace(/'/g, "\\'");
+        const phoneClean = formatColombiaWhatsAppPhone(rec.telefono);
+        return `
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex flex-wrap items-center gap-1">
+                ${getCitaCountdownBadge(info.dateISO)}
+                ${info.timeStr ? `<span class="font-black text-emerald-900">⏰ ${info.timeStr}</span>` : ""}
+              </div>
+              <span class="text-[10px] font-bold text-emerald-800">👤 ${rec.consolidador || "—"}</span>
+            </div>
+            <div>
+              <button onclick="openPersonProfile('${safeName}')" class="font-black text-sm text-vr-blue hover:underline text-left">${rec.nombre}</button>
+              <p class="text-gray-600">📱 ${rec.telefono || "Sin tel."} ${rec.direccion ? `· 📍 ${rec.direccion}` : ""}</p>
+              <p class="text-emerald-900 font-semibold mt-0.5">${info.note || info.raw}</p>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              ${phoneClean ? `<a href="https://wa.me/${phoneClean}" target="_blank" class="px-2.5 py-1 rounded-lg bg-[#25D366] text-white font-black text-[10px]">💬 WhatsApp</a>` : ""}
+              <button onclick="openScheduleVisitaModal(${rec.id})" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-black text-[10px]">📅 Reprogramar</button>
+              <button onclick="markVisitaRealizada(${rec.id})" class="flex-1 py-1 px-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[10px]">✅ Realizada</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+  }
+
   document.getElementById("pastorVisitasList").innerHTML = visitasPendientes.length === 0
-    ? `<p class="text-xs text-gray-500">No hay visitas pastorales pendientes.</p>`
-    : visitasPendientes.map(r => `
-      <div onclick="openPersonProfile('${String(r.nombre || "").replace(/'/g, "\\'")}')" class="cursor-pointer hover:border-amber-400 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs transition">
-        <div class="flex justify-between font-black text-gray-900"><span class="hover:underline">${r.nombre}</span><span class="text-amber-800">👤 ${r.consolidador}</span></div>
-        <p class="text-gray-600 mt-0.5">📱 ${r.telefono || "Sin tel."} ${r.direccion ? `· 📍 ${r.direccion}` : ""}</p>
-        <p class="text-amber-900 mt-0.5 font-semibold">${r.visita !== "N/A" ? r.visita : r.seguimiento}</p>
-      </div>
-    `).join("");
+    ? `<p class="text-xs text-gray-500">¡Excelente! No hay visitas pendientes sin agendar.</p>`
+    : visitasPendientes.map(r => {
+      const safeName = String(r.nombre || "").replace(/'/g, "\\'");
+      return `
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+          <div class="flex justify-between items-start gap-1">
+            <button onclick="openPersonProfile('${safeName}')" class="font-black text-sm text-vr-blue hover:underline text-left">${r.nombre}</button>
+            <span class="text-[10px] font-bold text-amber-800 flex-shrink-0">👤 ${r.consolidador || "—"}</span>
+          </div>
+          <p class="text-gray-600">📱 ${r.telefono || "Sin tel."} ${r.direccion ? `· 📍 ${r.direccion}` : ""}</p>
+          <p class="text-amber-900 font-semibold">${r.visita && r.visita !== "N/A" ? r.visita : r.seguimiento}</p>
+          <div class="flex items-center gap-1.5 pt-1">
+            <button onclick="openScheduleVisitaModal(${r.id})" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[11px] shadow-sm tap-effect">📅 Agendar Cita</button>
+            <button onclick="markVisitaRealizada(${r.id})" class="py-1.5 px-2.5 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px]">✅ Ya realizada</button>
+          </div>
+        </div>
+      `;
+    }).join("");
 
   document.getElementById("pastorPeticionesList").innerHTML = peticionesActivas.length === 0
     ? `<p class="text-xs text-gray-500">No hay peticiones registradas en este periodo.</p>`
