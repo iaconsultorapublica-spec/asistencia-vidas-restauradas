@@ -582,7 +582,10 @@
         <div class="bg-indigo-800 text-white rounded-2xl p-4 shadow-md space-y-2">
           <div class="flex items-center justify-between gap-2">
             <button onclick="backToEventosList()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Eventos</button>
-            <span id="evAttSheetTag" class="text-[10px] bg-white/15 px-2.5 py-1 rounded-full font-bold text-indigo-100 truncate max-w-[60%]">Hoja Sheets</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="evAttSheetTag" class="text-[10px] bg-white/15 px-2.5 py-1 rounded-full font-bold text-indigo-100 truncate max-w-[140px] sm:max-w-[220px]">Hoja Sheets</span>
+              <button onclick="deleteActiveEvento()" class="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow tap-effect flex-shrink-0" title="Eliminar este evento">🗑️ Eliminar</button>
+            </div>
           </div>
           <div>
             <p id="evAttMeta" class="text-[11px] font-bold text-indigo-200 uppercase"></p>
@@ -1747,7 +1750,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=6.1"></script>
-  <script src="modules.js?v=6.1"></script>
+  <script src="app.js?v=6.2"></script>
+  <script src="modules.js?v=6.2"></script>
 </body>
 </html>

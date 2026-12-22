@@ -1256,7 +1256,7 @@ function exportPastorMonthlyExcel() {
     ["ID", "Fecha", "Año", "Mes", "Donante / Origen", "Elementos Recibidos", "Otros Elementos", "Cant. Items", "Observaciones"]
   ];
   goticasEntradasRecords.forEach(r => {
-    gotEntRows.push([r.id, r.fecha, r.anio, r.mes, r.donante, r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
+    gotEntRows.push([r.id, r.fecha, r.anio, r.mes, r.origen || r.donante || "CANASTILLA DOMINICAL", r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotEntRows), "Goticas_Entradas");
 
@@ -1798,6 +1798,7 @@ function saveNewGoticasEntrada(e) {
     fecha,
     anio,
     mes,
+    origen: donante,
     donante,
     elementos: elementosStr,
     otros_elementos: otros,
@@ -1979,7 +1980,7 @@ function renderGoticas() {
     if (anio !== "TODOS" && String(r.anio) !== anio) return false;
     if (mes !== "TODOS" && String(r.mes || "").toUpperCase() !== mes) return false;
     if (q) {
-      const hay = normalizeText(`${r.donante} ${r.elementos} ${r.otros_elementos} ${r.observaciones}`);
+      const hay = normalizeText(`${r.origen || r.donante || ""} ${r.elementos} ${r.otros_elementos} ${r.observaciones}`);
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -2060,7 +2061,8 @@ function renderGoticas() {
     } else {
       const sortedEnt = [...filteredEntradas].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
       entContainer.innerHTML = sortedEnt.map(r => {
-        const safeOrigen = String(r.donante || "CANASTILLA DOMINICAL").replace(/'/g, "\\'");
+        const origenLabel = r.origen || r.donante || "CANASTILLA DOMINICAL";
+        const safeOrigen = String(origenLabel).replace(/'/g, "\\'");
         const pills = [
           ...String(r.elementos || "").split(",").map(s => s.trim()).filter(Boolean),
           ...String(r.otros_elementos || "").split(",").map(s => s.trim()).filter(Boolean)
@@ -2074,9 +2076,9 @@ function renderGoticas() {
                   <span class="text-[10px] font-bold text-gray-500">📅 ${r.fecha || (r.mes + " " + r.anio)}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">🧺 +${r.cant_items || pills.length} art.</span>
                 </div>
-                <h3 class="font-black text-base text-emerald-900 leading-tight">${r.donante || "CANASTILLA DOMINICAL"}</h3>
+                <h3 class="font-black text-base text-emerald-900 leading-tight">${origenLabel}</h3>
               </div>
-              <button onclick="deleteGoticasEntrada(${r.id}, '${safeOrigen}')" title="Eliminar entrada" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
+              <button onclick="deleteGoticasEntrada(${r.id}, '${safeOrigen}')" title="Eliminar entrada" class="px-2 py-1 text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-bold">🗑️</button>
             </div>
             <div class="flex flex-wrap gap-1">
               ${pills.map(p => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-100">${p}</span>`).join("")}
@@ -2239,7 +2241,7 @@ function renderPastorGoticas() {
       entTableEl.innerHTML = sortedEnt.map(r => `
         <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-1">
           <div class="flex justify-between items-center font-black">
-            <span class="text-emerald-900">${r.donante || "CANASTILLA DOMINICAL"}</span>
+            <span class="text-emerald-900">${r.origen || r.donante || "CANASTILLA DOMINICAL"}</span>
             <span class="text-[10px] text-emerald-800">📅 ${r.fecha} · 🧺 +${r.cant_items} art.</span>
           </div>
           <p class="text-gray-700"><strong>Recibido:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
@@ -2326,11 +2328,11 @@ function renderEventosList() {
             ${ev.observaciones ? `<p class="text-xs text-gray-500 mt-0.5">📍 ${ev.observaciones}</p>` : ""}
             ${ev.nombre_hoja ? `<p class="text-[10px] text-indigo-600 font-semibold mt-0.5">📄 Hoja Sheets: ${ev.nombre_hoja}</p>` : ""}
           </div>
-          <button onclick="deleteEventoRecord(${ev.id}, '${safeName}')" title="Eliminar evento" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
         </div>
         <div class="flex gap-2">
           <button onclick="openEventoAttendance(${ev.id})" class="flex-1 py-2.5 px-3 bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs rounded-xl shadow tap-effect">📋 Tomar Asistencia</button>
           <button onclick="exportEventoExcel(${ev.id})" class="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs rounded-xl border border-gray-300 tap-effect">📥 Excel</button>
+          <button onclick="deleteEventoRecord(${ev.id}, '${safeName}')" class="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-700 font-black text-xs rounded-xl border border-red-200 tap-effect" title="Eliminar evento">🗑️ Eliminar</button>
         </div>
       </div>
     `;
@@ -2617,14 +2619,32 @@ async function saveEventoAttendanceToCloud() {
   }
 }
 
-function deleteEventoRecord(id, nombre) {
-  if (!confirm(`¿Eliminar el evento "${nombre}" y su hoja en Google Sheets?`)) return;
+async function deleteEventoRecord(id, nombre) {
+  if (!confirm(`¿Seguro que deseas eliminar el evento "${nombre}"?\n\nSe borrará de la app y también se eliminará su hoja en Google Sheets.`)) return;
   const ev = eventosRecords.find(x => Number(x.id) === Number(id));
+  const sheetName = ev ? ev.nombre_hoja : "";
   eventosRecords = eventosRecords.filter(x => Number(x.id) !== Number(id));
   saveEventosLocal();
-  renderEventosList();
+
+  if (Number(activeEventoId) === Number(id)) {
+    backToEventosList();
+  } else {
+    renderEventosList();
+  }
   if (currentRole === "pastor") renderPastorDashboard();
-  postToBackend({ action: "delete_evento", id: Number(id), nombre_hoja: ev ? ev.nombre_hoja : "" });
+
+  try {
+    await postToBackend({ action: "delete_evento", id: Number(id), nombre_hoja: sheetName });
+    alert(`🗑️ Evento "${nombre}" eliminado de la app y de Google Sheets.`);
+  } catch (err) {
+    alert(`Evento "${nombre}" eliminado localmente. Revisa tu conexión si la hoja sigue en Sheets.`);
+  }
+}
+
+function deleteActiveEvento() {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  if (!ev) return;
+  deleteEventoRecord(ev.id, ev.nombre);
 }
 
 function exportEventoExcel(id) {
