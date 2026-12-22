@@ -8,7 +8,7 @@ let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion' | 'goti
 let consolidacionRecords = [];
 let integracionRecords = [];
 let goticasRecords = [];
-let pastorCharts = { attendance: null, groups: null, situacion: null, consolidadores: null, monthlyNew: null, goticasMonth: null, goticasTop: null };
+let pastorCharts = { attendance: null, groups: null, weeklyGroups: null, situacion: null, consolidadores: null, monthlyNew: null, goticasMonth: null, goticasTop: null };
 
 const MESES_ES_UPPER = ["", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -688,9 +688,19 @@ function renderPastorServicio() {
   const sundayStats = recordedSundays.map(d => {
     const map = attendance[d] || {};
     let c = 0;
-    members.forEach(m => { if (map[m.id]) c++; });
+    const byGroup = { ninos: 0, jovenes: 0, adultos: 0, mayores: 0 };
+    members.forEach(m => {
+      if (map[m.id]) {
+        c++;
+        const g = m.grupo || "";
+        if (g.includes("Niños")) byGroup.ninos++;
+        else if (g.includes("Jóvenes")) byGroup.jovenes++;
+        else if (g.includes("Mayores")) byGroup.mayores++;
+        else byGroup.adultos++;
+      }
+    });
     const pct = totalPadron > 0 ? ((c / totalPadron) * 100).toFixed(1) : "0.0";
-    return { dateId: d, label: formatDateShortES(d), count: c, absent: Math.max(0, totalPadron - c), pct };
+    return { dateId: d, label: formatDateShortES(d), count: c, absent: Math.max(0, totalPadron - c), pct, byGroup };
   });
 
   const avgAtt = sundayStats.length > 0 ? Math.round(sundayStats.reduce((a, b) => a + b.count, 0) / sundayStats.length) : 0;
@@ -756,6 +766,26 @@ function renderPastorServicio() {
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
     });
+
+    if (pastorCharts.weeklyGroups) pastorCharts.weeklyGroups.destroy();
+    pastorCharts.weeklyGroups = new Chart(document.getElementById("chartPastorWeeklyGroups"), {
+      type: "bar",
+      data: {
+        labels: sundayStats.length > 0 ? sundayStats.map(s => s.label) : ["Sin registros"],
+        datasets: [
+          { label: "Niños (0-13)", data: sundayStats.length > 0 ? sundayStats.map(s => s.byGroup.ninos) : [0], backgroundColor: "#F59E0B", borderRadius: 4 },
+          { label: "Jóvenes (14-25)", data: sundayStats.length > 0 ? sundayStats.map(s => s.byGroup.jovenes) : [0], backgroundColor: "#3B82F6", borderRadius: 4 },
+          { label: "Adultos (26-55)", data: sundayStats.length > 0 ? sundayStats.map(s => s.byGroup.adultos) : [0], backgroundColor: "#10B981", borderRadius: 4 },
+          { label: "Mayores (56+)", data: sundayStats.length > 0 ? sundayStats.map(s => s.byGroup.mayores) : [0], backgroundColor: "#8B5CF6", borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom" } },
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+      }
+    });
   }
 
   // Tablas
@@ -774,6 +804,52 @@ function renderPastorServicio() {
       <tr class="hover:bg-gray-50"><td class="p-2 font-bold">${g}</td><td class="p-2 text-center font-black text-vr-blue">${c}</td><td class="p-2 text-right font-bold text-gray-600">${totalPadron > 0 ? ((c / totalPadron) * 100).toFixed(1) : "0.0"}%</td></tr>
     `).join("")}</tbody>
   </table>`;
+
+  const weeklyGroupsEl = document.getElementById("pastorServTableWeeklyGroups");
+  if (weeklyGroupsEl) {
+    if (sundayStats.length === 0) {
+      weeklyGroupsEl.innerHTML = `<p class="text-gray-500">Sin registros en este periodo.</p>`;
+    } else {
+      const avgN = Math.round(sundayStats.reduce((a, s) => a + s.byGroup.ninos, 0) / sundayStats.length);
+      const avgJ = Math.round(sundayStats.reduce((a, s) => a + s.byGroup.jovenes, 0) / sundayStats.length);
+      const avgA = Math.round(sundayStats.reduce((a, s) => a + s.byGroup.adultos, 0) / sundayStats.length);
+      const avgM = Math.round(sundayStats.reduce((a, s) => a + s.byGroup.mayores, 0) / sundayStats.length);
+      weeklyGroupsEl.innerHTML = `<table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="bg-vr-blue text-white">
+            <th class="p-2 rounded-tl-lg">Domingo</th>
+            <th class="p-2 text-center">Niños</th>
+            <th class="p-2 text-center">Jóvenes</th>
+            <th class="p-2 text-center">Adultos</th>
+            <th class="p-2 text-center">Mayores</th>
+            <th class="p-2 text-right rounded-tr-lg">Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          ${sundayStats.map(s => `
+            <tr class="hover:bg-gray-50">
+              <td class="p-2 font-bold">${s.label}</td>
+              <td class="p-2 text-center font-bold text-amber-700">${s.byGroup.ninos}</td>
+              <td class="p-2 text-center font-bold text-blue-700">${s.byGroup.jovenes}</td>
+              <td class="p-2 text-center font-bold text-emerald-700">${s.byGroup.adultos}</td>
+              <td class="p-2 text-center font-bold text-purple-700">${s.byGroup.mayores}</td>
+              <td class="p-2 text-right font-black text-vr-blue">${s.count}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+        <tfoot>
+          <tr class="bg-emerald-50 font-black border-t-2 border-emerald-200">
+            <td class="p-2 text-emerald-900">Promedio</td>
+            <td class="p-2 text-center text-amber-800">${avgN}</td>
+            <td class="p-2 text-center text-blue-800">${avgJ}</td>
+            <td class="p-2 text-center text-emerald-800">${avgA}</td>
+            <td class="p-2 text-center text-purple-800">${avgM}</td>
+            <td class="p-2 text-right text-vr-blue">${avgAtt}</td>
+          </tr>
+        </tfoot>
+      </table>`;
+    }
+  }
 }
 
 function getFirstVisitLabel(consol) {
@@ -1071,15 +1147,24 @@ function exportPastorMonthlyExcel() {
     ["INFORME EJECUTIVO PASTORAL CONSOLIDADO (SERVICIO + CONSOLIDACIÓN)"],
     ["Generado:", new Date().toLocaleString()],
     [],
-    ["RESUMEN MINISTERIO DE SERVICIO"],
-    ["Domingo", "Presentes", "Padrón Total", "% Asistencia"]
+    ["RESUMEN MINISTERIO DE SERVICIO (POR DOMINGO Y GRUPO ETARIO)"],
+    ["Domingo", "Niños (0-13)", "Jóvenes (14-25)", "Adultos (26-55)", "Mayores (56+)", "Total Presentes", "Padrón Total", "% Asistencia"]
   ];
   recordedSundays.forEach(d => {
     const map = attendance[d] || {};
-    let c = 0;
-    members.forEach(m => { if (map[m.id]) c++; });
+    let c = 0, n = 0, j = 0, a = 0, my = 0;
+    members.forEach(m => {
+      if (map[m.id]) {
+        c++;
+        const g = m.grupo || "";
+        if (g.includes("Niños")) n++;
+        else if (g.includes("Jóvenes")) j++;
+        else if (g.includes("Mayores")) my++;
+        else a++;
+      }
+    });
     const pct = members.length > 0 ? ((c / members.length) * 100).toFixed(1) + "%" : "0%";
-    resumenRows.push([d, c, members.length, pct]);
+    resumenRows.push([d, n, j, a, my, c, members.length, pct]);
   });
 
   const consol2026 = consolidacionRecords.filter(r => String(r.anio) === "2026");

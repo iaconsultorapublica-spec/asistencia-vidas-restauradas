@@ -151,7 +151,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v5.0</span>
+              <span>🔄</span><span>v5.1</span>
             </button>
           </div>
         </div>
@@ -659,9 +659,19 @@
             <div id="pastorServTableSundays" class="overflow-x-auto text-xs"></div>
           </div>
           <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">📊 Detalle por Grupo Etario</h3>
+            <h3 class="text-xs font-black uppercase text-vr-blue mb-2">📊 Padrón por Grupo Etario</h3>
             <div id="pastorServTableGroups" class="overflow-x-auto text-xs"></div>
           </div>
+        </div>
+
+        <!-- Asistencia por Grupo Etario por cada Fin de Semana -->
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue">👨‍👩‍👧‍👦 Asistencia por Grupo Etario en cada Fin de Semana</h3>
+            <p class="text-[11px] text-gray-500">Desglose exacto de Niños, Jóvenes, Adultos y Adultos Mayores asistentes cada domingo</p>
+          </div>
+          <div class="h-56"><canvas id="chartPastorWeeklyGroups"></canvas></div>
+          <div id="pastorServTableWeeklyGroups" class="overflow-x-auto text-xs"></div>
         </div>
       </div>
 
@@ -1308,7 +1318,7 @@
   </div>
 
   <script src="members.js"></script>
-  <script src="app.js?v=5.0"></script>
-  <script src="modules.js?v=5.0"></script>
+  <script src="app.js?v=5.1"></script>
+  <script src="modules.js?v=5.1"></script>
 </body>
 </html>
