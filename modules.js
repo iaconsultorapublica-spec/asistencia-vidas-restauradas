@@ -3,12 +3,15 @@
 // Portal de Roles (Servicio / Consolidación / Pastor) + Integración + Informes
 // =============================================================================
 
-let currentRole = null; // 'servicio' | 'consolidacion' | 'goticas' | 'pastor'
-let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion' | 'goticas'
+let currentRole = null; // 'servicio' | 'consolidacion' | 'goticas' | 'eventos' | 'pastor'
+let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion' | 'goticas' | 'eventos'
 let consolidacionRecords = [];
 let integracionRecords = [];
 let goticasRecords = [];
-let pastorCharts = { attendance: null, groups: null, weeklyGroups: null, situacion: null, consolidadores: null, monthlyNew: null, goticasMonth: null, goticasTop: null };
+let eventosRecords = [];
+let activeEventoId = null;
+let activeEventoFilter = "TODOS";
+let pastorCharts = { attendance: null, groups: null, weeklyGroups: null, situacion: null, consolidadores: null, monthlyNew: null, goticasMonth: null, goticasTop: null, eventosList: null, eventosCat: null };
 
 const MESES_ES_UPPER = ["", "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
 const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -27,6 +30,10 @@ const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ag
     const sg = localStorage.getItem("church_goticas_records");
     if (sg) goticasRecords = JSON.parse(sg);
   } catch (e) {}
+  try {
+    const se = localStorage.getItem("church_eventos_records");
+    if (se) eventosRecords = JSON.parse(se);
+  } catch (e) {}
 })();
 
 function saveConsolidacionLocal() {
@@ -39,6 +46,10 @@ function saveIntegracionLocal() {
 
 function saveGoticasLocal() {
   try { localStorage.setItem("church_goticas_records", JSON.stringify(goticasRecords)); } catch (e) {}
+}
+
+function saveEventosLocal() {
+  try { localStorage.setItem("church_eventos_records", JSON.stringify(eventosRecords)); } catch (e) {}
 }
 
 function applyCloudConsolidacion(list) {
@@ -56,16 +67,24 @@ function applyCloudGoticas(list) {
   saveGoticasLocal();
 }
 
+function applyCloudEventos(list) {
+  eventosRecords = Array.isArray(list) ? list : [];
+  saveEventosLocal();
+}
+
 function onCloudDataUpdated() {
   const statusEl = document.getElementById("portalSyncStatus");
   if (statusEl) {
-    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${goticasRecords.length} goticas · v5.0</span>`;
+    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.0</span>`;
   }
   if (currentRole === "consolidacion") {
     renderConsolidacion();
     renderIntegracion();
   } else if (currentRole === "goticas") {
     renderGoticas();
+  } else if (currentRole === "eventos") {
+    if (activeEventoId) renderEventoAttendanceList();
+    else renderEventosList();
   } else if (currentRole === "pastor") {
     renderPastorDashboard();
   }
@@ -85,12 +104,15 @@ function enterRole(role) {
   document.getElementById("viewServicio").classList.add("hidden");
   document.getElementById("viewConsolidacion").classList.add("hidden");
   document.getElementById("viewGoticas").classList.add("hidden");
+  document.getElementById("viewEventos").classList.add("hidden");
   document.getElementById("viewPastor").classList.add("hidden");
   document.getElementById("servicioSundayBar").classList.add("hidden");
   document.getElementById("servicioKpiBar").classList.add("hidden");
   document.getElementById("servicioBottomBar").classList.add("hidden");
   document.getElementById("consolidacionBottomBar").classList.add("hidden");
   document.getElementById("goticasBottomBar").classList.add("hidden");
+  document.getElementById("eventosListBottomBar").classList.add("hidden");
+  document.getElementById("eventoAttBottomBar").classList.add("hidden");
 
   const badge = document.getElementById("currentRoleBadge");
   if (role === "servicio") {
@@ -111,6 +133,10 @@ function enterRole(role) {
     document.getElementById("viewGoticas").classList.remove("hidden");
     document.getElementById("goticasBottomBar").classList.remove("hidden");
     renderGoticas();
+  } else if (role === "eventos") {
+    badge.textContent = "Eventos";
+    document.getElementById("viewEventos").classList.remove("hidden");
+    backToEventosList();
   } else if (role === "pastor") {
     badge.textContent = "Pastor";
     document.getElementById("viewPastor").classList.remove("hidden");
@@ -601,6 +627,7 @@ function backToPastorHome() {
   document.getElementById("pastorDetailServicio").classList.add("hidden");
   document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
   document.getElementById("pastorDetailGoticas").classList.add("hidden");
+  document.getElementById("pastorDetailEventos").classList.add("hidden");
   renderPastorHomeCards();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -611,6 +638,7 @@ function openPastorMinistry(ministry) {
   document.getElementById("pastorDetailServicio").classList.add("hidden");
   document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
   document.getElementById("pastorDetailGoticas").classList.add("hidden");
+  document.getElementById("pastorDetailEventos").classList.add("hidden");
   if (ministry === "servicio") {
     document.getElementById("pastorDetailServicio").classList.remove("hidden");
     renderPastorServicio();
@@ -620,6 +648,9 @@ function openPastorMinistry(ministry) {
   } else if (ministry === "goticas") {
     document.getElementById("pastorDetailGoticas").classList.remove("hidden");
     renderPastorGoticas();
+  } else if (ministry === "eventos") {
+    document.getElementById("pastorDetailEventos").classList.remove("hidden");
+    renderPastorEventos();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -629,6 +660,7 @@ function renderPastorDashboard() {
   if (currentPastorView === "servicio") renderPastorServicio();
   else if (currentPastorView === "consolidacion") renderPastorConsolidacion();
   else if (currentPastorView === "goticas") renderPastorGoticas();
+  else if (currentPastorView === "eventos") renderPastorEventos();
 }
 
 function renderPastorHomeCards() {
@@ -671,6 +703,17 @@ function renderPastorHomeCards() {
   if (elGF) elGF.textContent = gotFams;
   const elGI = document.getElementById("cardGoticasItems");
   if (elGI) elGI.textContent = gotItems;
+
+  // Eventos card
+  const evTotal = eventosRecords.length;
+  const evAsist = eventosRecords.reduce((a, r) => a + (Number(r.total_asistentes) || (r.attendees ? r.attendees.length : 0)), 0);
+  const evAvg = evTotal > 0 ? Math.round(evAsist / evTotal) : 0;
+  const elET = document.getElementById("cardEventosTotal");
+  if (elET) elET.textContent = evTotal;
+  const elEA = document.getElementById("cardEventosAsist");
+  if (elEA) elEA.textContent = evAsist;
+  const elEAvg = document.getElementById("cardEventosAvg");
+  if (elEAvg) elEAvg.textContent = evAvg;
 }
 
 function renderPastorServicio() {
@@ -1194,6 +1237,14 @@ function exportPastorMonthlyExcel() {
     gotRows.push([r.id, r.fecha, r.anio, r.mes, r.beneficiario, r.tipo_beneficiario, r.telefono, r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotRows), "Goticas_de_Amor");
+
+  const evRows = [
+    ["ID", "Evento", "Categoría", "Fecha", "Año", "Mes", "Hoja Sheets", "Total Asistentes", "Observaciones"]
+  ];
+  eventosRecords.forEach(ev => {
+    evRows.push([ev.id, ev.nombre, ev.categoria, ev.fecha, ev.anio, ev.mes, ev.nombre_hoja, ev.total_asistentes || (ev.attendees ? ev.attendees.length : 0), ev.observaciones]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(evRows), "Eventos_Iglesia");
 
   XLSX.writeFile(wb, `Informe_Pastoral_VidasRestauradas_${getTodayDateKey()}.xlsx`);
 }
@@ -1817,6 +1868,455 @@ function renderPastorGoticas() {
           <p class="text-gray-700"><strong>Canasta:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
           ${r.observaciones ? `<p class="text-gray-500"><strong>Nota:</strong> ${r.observaciones}</p>` : ""}
         </div>
+      `;
+    }).join("");
+  }
+}
+
+// =============================================================================
+// 7. EVENTOS DE LA IGLESIA (HOJA AUTOMÁTICA POR EVENTO + ASISTENCIA + PASTOR)
+// =============================================================================
+function backToEventosList() {
+  activeEventoId = null;
+  document.getElementById("eventosListView").classList.remove("hidden");
+  document.getElementById("eventoAttendanceView").classList.add("hidden");
+  document.getElementById("eventosListBottomBar").classList.remove("hidden");
+  document.getElementById("eventoAttBottomBar").classList.add("hidden");
+  renderEventosList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderEventosList() {
+  const anio = document.getElementById("eventosFilterAnio")?.value || "TODOS";
+  const cat = document.getElementById("eventosFilterCat")?.value || "TODOS";
+
+  const filtered = eventosRecords.filter(ev => {
+    if (anio !== "TODOS" && String(ev.anio) !== anio) return false;
+    if (cat !== "TODOS" && String(ev.categoria || "").toUpperCase() !== cat) return false;
+    return true;
+  });
+
+  const totalAsist = filtered.reduce((a, ev) => a + (ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0)), 0);
+  const avgAsist = filtered.length > 0 ? Math.round(totalAsist / filtered.length) : 0;
+
+  document.getElementById("kpiEvTotal").textContent = filtered.length;
+  document.getElementById("kpiEvAsist").textContent = totalAsist;
+  document.getElementById("kpiEvAvg").textContent = avgAsist;
+
+  const container = document.getElementById("eventosListContainer");
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">No hay eventos creados aún en este filtro. Toca <strong>"🎪➕ Crear Nuevo Evento"</strong> para crear el primero y generar su hoja automática en Google Sheets.</div>`;
+    return;
+  }
+
+  const sorted = [...filtered].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
+  container.innerHTML = sorted.map(ev => {
+    const count = ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0);
+    const safeName = String(ev.nombre || "").replace(/'/g, "\\'");
+    return `
+      <div class="bg-white rounded-2xl p-3.5 border border-indigo-200 shadow-sm space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-1 mb-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">${ev.categoria || "GENERAL"}</span>
+              <span class="text-[10px] font-bold text-gray-500">📅 ${ev.fecha || (ev.mes + " " + ev.anio)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">👥 ${count} asistentes</span>
+            </div>
+            <h3 class="font-black text-base text-vr-blue leading-tight">${ev.nombre}</h3>
+            ${ev.observaciones ? `<p class="text-xs text-gray-500 mt-0.5">📍 ${ev.observaciones}</p>` : ""}
+            ${ev.nombre_hoja ? `<p class="text-[10px] text-indigo-600 font-semibold mt-0.5">📄 Hoja Sheets: ${ev.nombre_hoja}</p>` : ""}
+          </div>
+          <button onclick="deleteEventoRecord(${ev.id}, '${safeName}')" title="Eliminar evento" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openEventoAttendance(${ev.id})" class="flex-1 py-2.5 px-3 bg-indigo-700 hover:bg-indigo-800 text-white font-black text-xs rounded-xl shadow tap-effect">📋 Tomar Asistencia</button>
+          <button onclick="exportEventoExcel(${ev.id})" class="py-2.5 px-3 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs rounded-xl border border-gray-300 tap-effect">📥 Excel</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function openNewEventoModal() {
+  document.getElementById("formNewEvento").reset();
+  document.getElementById("nevFecha").value = getTodayDateKey();
+  document.getElementById("newEventoModal").classList.remove("hidden");
+}
+
+function closeNewEventoModal() {
+  document.getElementById("newEventoModal").classList.add("hidden");
+}
+
+async function createNewEvento(e) {
+  e.preventDefault();
+  const nombre = document.getElementById("nevNombre").value.trim().toUpperCase();
+  if (!nombre) return;
+
+  const btn = document.getElementById("btnCreateEventoSubmit");
+  const origText = btn.textContent;
+  btn.textContent = "⏳ Creando hoja en Sheets...";
+  btn.disabled = true;
+
+  const categoria = document.getElementById("nevCategoria").value || "GENERAL";
+  const fecha = document.getElementById("nevFecha").value || getTodayDateKey();
+  const fParts = fecha.split("-");
+  const anio = fParts[0] || String(new Date().getFullYear());
+  const mes = MESES_ES_UPPER[parseInt(fParts[1], 10)] || MESES_ES_UPPER[new Date().getMonth() + 1];
+  const observaciones = document.getElementById("nevObs").value.trim();
+
+  const tempId = eventosRecords.length > 0 ? Math.max(...eventosRecords.map(x => Number(x.id) || 0)) + 1 : 1;
+  const record = {
+    id: tempId,
+    nombre,
+    categoria,
+    fecha,
+    anio,
+    mes,
+    nombre_hoja: "Ev_" + nombre.replace(/[^A-Z0-9 ]/gi, "").replace(/\s+/g, "_").slice(0, 35) + "_" + fecha,
+    total_asistentes: 0,
+    observaciones,
+    attendees: []
+  };
+
+  try {
+    const res = await postToBackend({ action: "create_evento", record });
+    if (res && res.id) record.id = Number(res.id);
+    if (res && res.nombre_hoja) record.nombre_hoja = res.nombre_hoja;
+  } catch (err) {}
+
+  eventosRecords.push(record);
+  saveEventosLocal();
+  btn.textContent = origText;
+  btn.disabled = false;
+  closeNewEventoModal();
+  if (currentRole === "pastor") renderPastorDashboard();
+  openEventoAttendance(record.id);
+}
+
+function openEventoAttendance(eventoId) {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(eventoId));
+  if (!ev) return;
+  if (!Array.isArray(ev.attendees)) ev.attendees = [];
+  activeEventoId = ev.id;
+
+  // Filtro inteligente automático según categoría del evento
+  const cat = String(ev.categoria || "").toUpperCase();
+  if (cat === "MUJERES") activeEventoFilter = "MUJERES";
+  else if (cat === "HOMBRES") activeEventoFilter = "HOMBRES";
+  else if (cat === "JÓVENES") activeEventoFilter = "JÓVENES";
+  else if (cat === "NIÑOS") activeEventoFilter = "NIÑOS";
+  else activeEventoFilter = "TODOS";
+
+  document.getElementById("eventosListView").classList.add("hidden");
+  document.getElementById("eventoAttendanceView").classList.remove("hidden");
+  document.getElementById("eventosListBottomBar").classList.add("hidden");
+  document.getElementById("eventoAttBottomBar").classList.remove("hidden");
+
+  document.getElementById("evAttTitle").textContent = ev.nombre;
+  document.getElementById("evAttMeta").textContent = `${ev.categoria} · 📅 ${ev.fecha || ""}`;
+  document.getElementById("evAttSheetTag").textContent = `📄 ${ev.nombre_hoja || "Sheets"}`;
+  document.getElementById("evAttSearch").value = "";
+
+  renderEventoAttendanceList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setEventoAttFilter(filterKey) {
+  activeEventoFilter = filterKey;
+  renderEventoAttendanceList();
+}
+
+function renderEventoAttendanceList() {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  if (!ev) return;
+  if (!Array.isArray(ev.attendees)) ev.attendees = [];
+
+  const presentSet = new Set(ev.attendees.map(a => normalizeText(a.nombre)));
+  const guests = ev.attendees.filter(a => a.tipo === "INVITADO");
+  const memberAttCount = ev.attendees.length - guests.length;
+
+  document.getElementById("evAttTotal").textContent = ev.attendees.length;
+  document.getElementById("evAttMembers").textContent = memberAttCount;
+  document.getElementById("evAttGuests").textContent = guests.length;
+
+  // Botones de filtro
+  const filters = [
+    { key: "TODOS", label: "Todos" },
+    { key: "MUJERES", label: "Mujeres" },
+    { key: "HOMBRES", label: "Hombres" },
+    { key: "JÓVENES", label: "Jóvenes" },
+    { key: "NIÑOS", label: "Niños" },
+    { key: "PRESENTES", label: `Presentes (${ev.attendees.length})` }
+  ];
+  document.getElementById("evAttFilterBar").innerHTML = filters.map(f => {
+    const active = activeEventoFilter === f.key;
+    return `<button onclick="setEventoAttFilter('${f.key}')" class="px-2.5 py-1 rounded-full transition tap-effect ${active ? 'bg-indigo-700 text-white shadow-sm' : 'bg-gray-100 text-gray-700 border border-gray-200'}">${f.label}</button>`;
+  }).join("");
+
+  // Invitados externos
+  const guestSec = document.getElementById("evAttGuestsSection");
+  const guestListEl = document.getElementById("evAttGuestsList");
+  if (guests.length > 0) {
+    guestSec.classList.remove("hidden");
+    guestListEl.innerHTML = guests.map(g => {
+      const safeG = String(g.nombre || "").replace(/'/g, "\\'");
+      return `
+        <div class="bg-white rounded-xl px-3 py-2 border border-amber-200 flex items-center justify-between text-xs">
+          <div>
+            <p class="font-black text-gray-900">${g.nombre}</p>
+            <p class="text-[11px] text-gray-500">${g.telefono ? `📱 ${g.telefono}` : "Sin tel."} · ${g.genero || ""}</p>
+          </div>
+          <button onclick="removeEventoGuest('${safeG}')" class="text-red-500 font-black text-xs px-2 py-1 hover:bg-red-50 rounded-lg">✕</button>
+        </div>
+      `;
+    }).join("");
+  } else {
+    guestSec.classList.add("hidden");
+  }
+
+  // Miembros filtrados
+  const q = normalizeText(document.getElementById("evAttSearch")?.value || "");
+  const list = members.filter(m => {
+    const isPres = presentSet.has(normalizeText(m.nombre));
+    if (activeEventoFilter === "PRESENTES" && !isPres) return false;
+    if (activeEventoFilter === "MUJERES" && String(m.genero || "").toUpperCase() !== "F") return false;
+    if (activeEventoFilter === "HOMBRES" && String(m.genero || "").toUpperCase() !== "M") return false;
+    if (activeEventoFilter === "JÓVENES" && !(m.grupo || "").includes("Jóvenes")) return false;
+    if (activeEventoFilter === "NIÑOS" && !(m.grupo || "").includes("Niños")) return false;
+    if (q && !normalizeText(m.nombre).includes(q)) return false;
+    return true;
+  });
+
+  const memContainer = document.getElementById("evAttMembersList");
+  if (list.length === 0) {
+    memContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-500 border">No se encontraron miembros con ese filtro.</div>`;
+    return;
+  }
+
+  memContainer.innerHTML = list.map(m => {
+    const isPres = presentSet.has(normalizeText(m.nombre));
+    const safeName = String(m.nombre || "").replace(/'/g, "\\'");
+    return `
+      <div class="p-3 rounded-2xl border ${isPres ? 'bg-indigo-50 border-indigo-300' : 'bg-white border-gray-200'} shadow-sm flex items-center justify-between gap-2">
+        <div onclick="openPersonProfile('${safeName}', ${m.id})" class="min-w-0 flex-1 cursor-pointer">
+          <p class="font-black text-sm text-gray-900 hover:text-vr-blue hover:underline truncate">${m.nombre}</p>
+          <p class="text-[11px] text-gray-500">${m.grupo || ""} ${m.telefono ? `· 📱 ${m.telefono}` : ""}</p>
+        </div>
+        <button onclick="toggleEventoMember(${m.id})" class="tap-effect px-3.5 py-2 rounded-xl font-black text-xs flex-shrink-0 transition ${isPres ? 'bg-indigo-700 text-white shadow' : 'bg-gray-100 text-gray-600 border border-gray-300'}">
+          ${isPres ? "✓ ASISTIÓ" : "○ MARCAR"}
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleEventoMember(memberId) {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  const m = members.find(x => Number(x.id) === Number(memberId));
+  if (!ev || !m) return;
+  if (!Array.isArray(ev.attendees)) ev.attendees = [];
+
+  const normName = normalizeText(m.nombre);
+  const idx = ev.attendees.findIndex(a => normalizeText(a.nombre) === normName);
+  if (idx >= 0) {
+    ev.attendees.splice(idx, 1);
+    playTapSound(false);
+  } else {
+    ev.attendees.push({
+      nombre: m.nombre,
+      tipo: "MIEMBRO",
+      telefono: m.telefono || "",
+      grupo: m.grupo || "",
+      genero: m.genero || ""
+    });
+    playTapSound(true);
+  }
+  ev.total_asistentes = ev.attendees.length;
+  saveEventosLocal();
+  renderEventoAttendanceList();
+}
+
+function openNewEventoGuestModal() {
+  document.getElementById("formNewEventoGuest").reset();
+  document.getElementById("newEventoGuestModal").classList.remove("hidden");
+}
+
+function closeNewEventoGuestModal() {
+  document.getElementById("newEventoGuestModal").classList.add("hidden");
+}
+
+function saveNewEventoGuest(e) {
+  e.preventDefault();
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  if (!ev) return;
+  const nombre = document.getElementById("negNombre").value.trim().toUpperCase();
+  if (!nombre) return;
+  ev.attendees.push({
+    nombre,
+    tipo: "INVITADO",
+    telefono: document.getElementById("negTelefono").value.trim(),
+    grupo: "Invitado",
+    genero: document.getElementById("negGenero").value
+  });
+  ev.total_asistentes = ev.attendees.length;
+  saveEventosLocal();
+  closeNewEventoGuestModal();
+  renderEventoAttendanceList();
+  playTapSound(true);
+}
+
+function removeEventoGuest(nombre) {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  if (!ev) return;
+  const norm = normalizeText(nombre);
+  ev.attendees = ev.attendees.filter(a => !(a.tipo === "INVITADO" && normalizeText(a.nombre) === norm));
+  ev.total_asistentes = ev.attendees.length;
+  saveEventosLocal();
+  renderEventoAttendanceList();
+}
+
+async function saveEventoAttendanceToCloud() {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(activeEventoId));
+  if (!ev) return;
+  const btn = document.getElementById("btnSaveEventoAtt");
+  const orig = btn.innerHTML;
+  btn.innerHTML = `<span>⏳ Guardando en Sheets...</span>`;
+  btn.disabled = true;
+
+  try {
+    const res = await postToBackend({
+      action: "save_evento_attendance",
+      evento: { id: ev.id, nombre: ev.nombre, fecha: ev.fecha, nombre_hoja: ev.nombre_hoja },
+      attendees: ev.attendees || []
+    });
+    if (res && res.nombre_hoja) ev.nombre_hoja = res.nombre_hoja;
+    ev.total_asistentes = (ev.attendees || []).length;
+    saveEventosLocal();
+    alert(`✅ ¡ASISTENCIA DEL EVENTO GUARDADA!\n\n🎪 Evento: ${ev.nombre}\n👥 Total asistentes: ${ev.total_asistentes}\n📄 Hoja actualizada en Google Sheets: ${ev.nombre_hoja}`);
+  } catch (err) {
+    alert("Se guardó localmente; revisa tu conexión para sincronizar con Sheets.");
+  } finally {
+    btn.innerHTML = orig;
+    btn.disabled = false;
+  }
+}
+
+function deleteEventoRecord(id, nombre) {
+  if (!confirm(`¿Eliminar el evento "${nombre}" y su hoja en Google Sheets?`)) return;
+  const ev = eventosRecords.find(x => Number(x.id) === Number(id));
+  eventosRecords = eventosRecords.filter(x => Number(x.id) !== Number(id));
+  saveEventosLocal();
+  renderEventosList();
+  if (currentRole === "pastor") renderPastorDashboard();
+  postToBackend({ action: "delete_evento", id: Number(id), nombre_hoja: ev ? ev.nombre_hoja : "" });
+}
+
+function exportEventoExcel(id) {
+  const ev = eventosRecords.find(x => Number(x.id) === Number(id));
+  if (!ev) return;
+  const rows = [
+    ["IGLESIA CRISTIANA VIDAS RESTAURADAS - SEDE TABIO"],
+    ["REPORTE DE ASISTENCIA A EVENTO"],
+    ["Evento:", ev.nombre, "Categoría:", ev.categoria, "Fecha:", ev.fecha],
+    ["Total Asistentes:", (ev.attendees || []).length],
+    [],
+    ["N°", "Nombre Completo", "Tipo", "Teléfono", "Grupo Etario", "Género"]
+  ];
+  (ev.attendees || []).forEach((a, idx) => {
+    rows.push([idx + 1, a.nombre, a.tipo, a.telefono, a.grupo, a.genero]);
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Asistencia_Evento");
+  XLSX.writeFile(wb, `Evento_${ev.nombre.replace(/\s+/g, "_").slice(0, 25)}_${ev.fecha || ""}.xlsx`);
+}
+
+function renderPastorEventos() {
+  const yearVal = document.getElementById("pastorEventosYear")?.value || "TODOS";
+  const catVal = document.getElementById("pastorEventosCat")?.value || "TODOS";
+
+  const rows = eventosRecords.filter(ev => {
+    if (yearVal !== "TODOS" && String(ev.anio) !== yearVal) return false;
+    if (catVal !== "TODOS" && String(ev.categoria || "").toUpperCase() !== catVal) return false;
+    return true;
+  });
+
+  const totalEv = rows.length;
+  const totalAsist = rows.reduce((a, ev) => a + (ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0)), 0);
+  const avgAsist = totalEv > 0 ? Math.round(totalAsist / totalEv) : 0;
+  const maxEv = rows.reduce((best, cur) => {
+    const c = cur.attendees ? cur.attendees.length : Number(cur.total_asistentes || 0);
+    const b = best ? (best.attendees ? best.attendees.length : Number(best.total_asistentes || 0)) : -1;
+    return c > b ? cur : best;
+  }, null);
+  const maxCount = maxEv ? (maxEv.attendees ? maxEv.attendees.length : Number(maxEv.total_asistentes || 0)) : 0;
+
+  const narrative = totalEv === 0
+    ? `Aún no se registran eventos en este filtro. Cuando creen un evento desde "🎪 Eventos de la Iglesia", aquí aparecerá automáticamente el resumen, las gráficas y el listado de asistentes.`
+    : `En el periodo seleccionado se han realizado ${totalEv} evento(s) de la iglesia con un acumulado de ${totalAsist} asistencia(s) (promedio de ${avgAsist} personas por evento). ` +
+      (maxEv ? `El evento con mayor asistencia fue "${maxEv.nombre}" (${maxEv.fecha || ""}) con ${maxCount} personas.` : "");
+  document.getElementById("pastorEventosNarrative").textContent = narrative;
+
+  document.getElementById("pEvKpiTotal").textContent = totalEv;
+  document.getElementById("pEvKpiAsist").textContent = totalAsist;
+  document.getElementById("pEvKpiAvg").textContent = avgAsist;
+  document.getElementById("pEvKpiMax").textContent = maxCount;
+
+  if (typeof Chart !== "undefined") {
+    const sortedAsc = [...rows].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+    if (pastorCharts.eventosList) pastorCharts.eventosList.destroy();
+    pastorCharts.eventosList = new Chart(document.getElementById("chartPastorEventosList"), {
+      type: "bar",
+      data: {
+        labels: sortedAsc.length > 0 ? sortedAsc.map(ev => ev.nombre.slice(0, 18)) : ["Sin eventos"],
+        datasets: [{
+          label: "Asistentes",
+          data: sortedAsc.length > 0 ? sortedAsc.map(ev => ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0)) : [0],
+          backgroundColor: "#4338CA",
+          borderRadius: 6
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    const catMap = {};
+    rows.forEach(ev => {
+      const k = ev.categoria || "GENERAL";
+      catMap[k] = (catMap[k] || 0) + (ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0));
+    });
+    if (pastorCharts.eventosCat) pastorCharts.eventosCat.destroy();
+    pastorCharts.eventosCat = new Chart(document.getElementById("chartPastorEventosCat"), {
+      type: "doughnut",
+      data: {
+        labels: Object.keys(catMap).length > 0 ? Object.entries(catMap).map(([k, v]) => `${k}: ${v}`) : ["Sin datos"],
+        datasets: [{
+          data: Object.keys(catMap).length > 0 ? Object.values(catMap) : [1],
+          backgroundColor: ["#4338CA", "#7A3535", "#0284C7", "#236B2B", "#F59E0B", "#EC4899", "#64748B"]
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+    });
+  }
+
+  const tableEl = document.getElementById("pastorEventosTable");
+  if (rows.length === 0) {
+    tableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay eventos registrados en este periodo.</p>`;
+  } else {
+    const sorted = [...rows].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+    tableEl.innerHTML = sorted.map(ev => {
+      const list = ev.attendees || [];
+      const count = list.length || Number(ev.total_asistentes || 0);
+      return `
+        <details class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200">
+          <summary class="cursor-pointer font-black flex justify-between items-center text-vr-blue">
+            <span>🎪 ${ev.nombre} <span class="text-[10px] font-bold text-indigo-700">(${ev.categoria})</span></span>
+            <span class="text-[11px] bg-indigo-700 text-white px-2 py-0.5 rounded-full">📅 ${ev.fecha} · 👥 ${count}</span>
+          </summary>
+          <div class="mt-2 pt-2 border-t border-indigo-200 space-y-1">
+            ${ev.observaciones ? `<p class="text-gray-600">📍 ${ev.observaciones}</p>` : ""}
+            <p class="text-[10px] font-bold text-indigo-700">📄 Hoja en Sheets: ${ev.nombre_hoja || "—"}</p>
+            ${list.length > 0 ? `<div class="flex flex-wrap gap-1 pt-1">${list.map(a => `<button onclick="openPersonProfile('${String(a.nombre || "").replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-gray-800 hover:text-vr-blue hover:underline">${a.nombre}</button>`).join("")}</div>` : `<p class="text-gray-500">Sin asistentes marcados aún.</p>`}
+          </div>
+        </details>
       `;
     }).join("");
   }

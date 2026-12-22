@@ -106,7 +106,21 @@
           <span class="text-sky-300 font-black text-xl">→</span>
         </button>
 
-        <!-- 4. PASTOR -->
+        <!-- 4. EVENTOS DE LA IGLESIA -->
+        <button onclick="enterRole('eventos')" class="w-full tap-effect text-left bg-indigo-500/20 hover:bg-indigo-500/30 active:bg-indigo-500/40 border-2 border-indigo-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-500/30 border border-indigo-300/60 flex items-center justify-center text-3xl flex-shrink-0">
+            🎪
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center space-x-2">
+              <span class="text-lg font-black text-white">Eventos de la Iglesia</span>
+            </div>
+            <p class="text-xs text-indigo-100 mt-0.5 leading-snug">Asistencia en reuniones de mujeres, hombres, jóvenes y eventos especiales</p>
+          </div>
+          <span class="text-indigo-300 font-black text-xl">→</span>
+        </button>
+
+        <!-- 5. PASTOR -->
         <button onclick="enterRole('pastor')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-amber-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-amber-500/25 border border-amber-400/60 flex items-center justify-center text-3xl flex-shrink-0">
             📊
@@ -124,7 +138,7 @@
       <!-- Estado de sincronización -->
       <div class="text-center pt-2">
         <span id="portalSyncStatus" class="inline-flex items-center space-x-1.5 text-[11px] font-semibold text-blue-200/80 bg-white/5 px-3 py-1 rounded-full border border-white/10">
-          <span>🔄</span><span>Conectando con Google Drive · v5.0</span>
+          <span>🔄</span><span>Conectando con Google Drive · v6.0</span>
         </span>
       </div>
     </div>
@@ -151,7 +165,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v5.1</span>
+              <span>🔄</span><span>v6.0</span>
             </button>
           </div>
         </div>
@@ -471,7 +485,125 @@
     </div>
 
     <!-- ======================================================================= -->
-    <!-- VISTA 3: PANEL EJECUTIVO DEL PASTOR (3 TARJETAS + INFORMES DETALLADOS)  -->
+    <!-- VISTA 2C: EVENTOS DE LA IGLESIA (MUJERES, HOMBRES, JÓVENES, ETC.)       -->
+    <!-- ======================================================================= -->
+    <main id="viewEventos" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 flex-1 space-y-3">
+      <!-- Sub-vista 1: Listado de Eventos -->
+      <div id="eventosListView" class="space-y-3">
+        <div class="bg-gradient-to-r from-indigo-700 to-vr-blue text-white rounded-2xl p-4 shadow-md border-b-4 border-indigo-400">
+          <div class="flex items-center space-x-3">
+            <span class="text-3xl">🎪</span>
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-200">Control de Asistencia por Evento</p>
+              <h2 class="text-lg sm:text-xl font-black leading-tight">Eventos de la Iglesia</h2>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white rounded-2xl p-2.5 border border-indigo-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-indigo-700">Eventos</p>
+            <p id="kpiEvTotal" class="text-2xl font-black text-indigo-800">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2.5 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Asistentes</p>
+            <p id="kpiEvAsist" class="text-2xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-2.5 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-vr-blue">Promedio</p>
+            <p id="kpiEvAvg" class="text-2xl font-black text-vr-blue">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm grid grid-cols-2 gap-2">
+          <select id="eventosFilterAnio" onchange="renderEventosList()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+            <option value="TODOS" selected>Año: Todos</option>
+            <option value="2026">Año 2026</option>
+            <option value="2027">Año 2027</option>
+          </select>
+          <select id="eventosFilterCat" onchange="renderEventosList()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
+            <option value="TODOS" selected>Categoría: Todas</option>
+            <option value="MUJERES">MUJERES</option>
+            <option value="HOMBRES">HOMBRES</option>
+            <option value="JÓVENES">JÓVENES</option>
+            <option value="NIÑOS">NIÑOS</option>
+            <option value="FAMILIAS / PAREJAS">FAMILIAS / PAREJAS</option>
+            <option value="ORACIÓN / VIGILIA">ORACIÓN / VIGILIA</option>
+            <option value="LIDERAZGO / CAPACITACIÓN">LIDERAZGO / CAPACITACIÓN</option>
+            <option value="GENERAL">GENERAL</option>
+          </select>
+        </div>
+
+        <div id="eventosListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Sub-vista 2: Toma de Asistencia de un Evento Específico -->
+      <div id="eventoAttendanceView" class="hidden space-y-3">
+        <div class="bg-indigo-800 text-white rounded-2xl p-4 shadow-md space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="backToEventosList()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Eventos</button>
+            <span id="evAttSheetTag" class="text-[10px] bg-white/15 px-2.5 py-1 rounded-full font-bold text-indigo-100 truncate max-w-[60%]">Hoja Sheets</span>
+          </div>
+          <div>
+            <p id="evAttMeta" class="text-[11px] font-bold text-indigo-200 uppercase"></p>
+            <h2 id="evAttTitle" class="text-lg font-black leading-tight">Evento</h2>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-white/15 rounded-xl py-1.5 px-2">
+              <p class="text-[10px] uppercase font-bold text-indigo-200">Total</p>
+              <p id="evAttTotal" class="text-xl font-black text-white">0</p>
+            </div>
+            <div class="bg-emerald-500/30 rounded-xl py-1.5 px-2">
+              <p class="text-[10px] uppercase font-bold text-emerald-100">Miembros</p>
+              <p id="evAttMembers" class="text-xl font-black text-white">0</p>
+            </div>
+            <div class="bg-amber-500/30 rounded-xl py-1.5 px-2">
+              <p class="text-[10px] uppercase font-bold text-amber-100">Invitados</p>
+              <p id="evAttGuests" class="text-xl font-black text-white">0</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Buscador y filtros rápidos de público -->
+        <div class="bg-white rounded-2xl p-3 border border-gray-200 shadow-sm space-y-2">
+          <input type="text" id="evAttSearch" oninput="renderEventoAttendanceList()" placeholder="Buscar persona por nombre..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          <div id="evAttFilterBar" class="flex flex-wrap gap-1.5 text-xs font-bold"></div>
+        </div>
+
+        <!-- Invitados Externos agregados -->
+        <div id="evAttGuestsSection" class="hidden bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-1.5">
+          <p class="text-[11px] font-black uppercase text-amber-800">🌟 Invitados Externos Registrados en este Evento:</p>
+          <div id="evAttGuestsList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Lista de miembros para marcar -->
+        <div id="evAttMembersList" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE EVENTOS (LISTA) -->
+    <div id="eventosListBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
+      <div class="max-w-4xl mx-auto flex items-center space-x-2">
+        <button onclick="openNewEventoModal()" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
+          <span>🎪➕ Crear Nuevo Evento (crea hoja en Sheets)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA INFERIOR DE ASISTENCIA DE EVENTO -->
+    <div id="eventoAttBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
+      <div class="max-w-4xl mx-auto flex items-center space-x-2">
+        <button id="btnSaveEventoAtt" onclick="saveEventoAttendanceToCloud()" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
+          <span>⚡ Guardar Asistencia en Sheets</span>
+        </button>
+        <button onclick="openNewEventoGuestModal()" class="py-3.5 px-4 bg-vr-orange hover:bg-orange-600 text-white font-black rounded-2xl text-xs sm:text-sm shadow tap-effect">
+          + Invitado
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VISTA 3: PANEL EJECUTIVO DEL PASTOR (4 TARJETAS + INFORMES DETALLADOS)  -->
     <!-- ======================================================================= -->
     <main id="viewPastor" class="hidden max-w-4xl mx-auto w-full px-4 pt-3 pb-10 flex-1 space-y-4">
 
@@ -488,7 +620,7 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- TARJETA MINISTERIO DE SERVICIO -->
           <div onclick="openPastorMinistry('servicio')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-emerald-200 hover:border-emerald-500 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
             <div>
@@ -588,6 +720,40 @@
             </div>
             <div class="pt-1">
               <span class="block w-full text-center py-2.5 rounded-xl bg-sky-700 text-white font-black text-xs shadow">Ver Informe de Goticas de Amor →</span>
+            </div>
+          </div>
+
+          <!-- TARJETA EVENTOS DE LA IGLESIA -->
+          <div onclick="openPastorMinistry('eventos')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-indigo-200 hover:border-indigo-600 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl">🎪</div>
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-indigo-700">Reuniones Especiales</span>
+                    <h3 class="text-lg font-black text-vr-blue leading-tight">Eventos de la Iglesia</h3>
+                  </div>
+                </div>
+                <span class="text-indigo-600 font-black text-xl">→</span>
+              </div>
+              <p class="text-xs text-gray-600 mb-3">Asistencia a reuniones de mujeres, hombres, jóvenes, vigilias y actividades citadas por la iglesia.</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-indigo-50 rounded-xl p-2 border border-indigo-100">
+                  <p class="text-[10px] font-bold text-indigo-700 uppercase">Eventos</p>
+                  <p id="cardEventosTotal" class="text-xl font-black text-indigo-700">0</p>
+                </div>
+                <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-100">
+                  <p class="text-[10px] font-bold text-emerald-700 uppercase">Asistentes</p>
+                  <p id="cardEventosAsist" class="text-xl font-black text-emerald-700">0</p>
+                </div>
+                <div class="bg-blue-50 rounded-xl p-2 border border-blue-100">
+                  <p class="text-[10px] font-bold text-vr-blue uppercase">Promedio</p>
+                  <p id="cardEventosAvg" class="text-xl font-black text-vr-blue">0</p>
+                </div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs shadow">Ver Informe de Eventos →</span>
             </div>
           </div>
         </div>
@@ -879,6 +1045,77 @@
         <div class="bg-white rounded-2xl p-4 border border-sky-200 shadow-sm">
           <h3 class="text-xs font-black uppercase tracking-wider text-sky-800 mb-2">📋 Registro Detallado de Entregas</h3>
           <div id="pastorGoticasTable" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 3E. INFORME DETALLADO: EVENTOS DE LA IGLESIA -->
+      <div id="pastorDetailEventos" class="hidden space-y-4">
+        <div class="bg-indigo-800 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-indigo-200">Informe Detallado</p>
+              <h2 class="text-lg font-black leading-tight">🎪 Eventos de la Iglesia</h2>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="pastorEventosYear" onchange="renderPastorEventos()" class="px-3 py-2 rounded-xl bg-white text-indigo-900 font-black text-xs sm:text-sm shadow">
+              <option value="TODOS" selected>Todos los Años</option>
+              <option value="2026">Año 2026</option>
+              <option value="2027">Año 2027</option>
+            </select>
+            <select id="pastorEventosCat" onchange="renderPastorEventos()" class="px-3 py-2 rounded-xl bg-white text-indigo-900 font-black text-xs sm:text-sm shadow">
+              <option value="TODOS" selected>Todas las Categorías</option>
+              <option value="MUJERES">MUJERES</option>
+              <option value="HOMBRES">HOMBRES</option>
+              <option value="JÓVENES">JÓVENES</option>
+              <option value="NIÑOS">NIÑOS</option>
+              <option value="FAMILIAS / PAREJAS">FAMILIAS / PAREJAS</option>
+              <option value="ORACIÓN / VIGILIA">ORACIÓN / VIGILIA</option>
+              <option value="LIDERAZGO / CAPACITACIÓN">LIDERAZGO / CAPACITACIÓN</option>
+              <option value="GENERAL">GENERAL</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border-l-4 border-indigo-700 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-indigo-800 mb-1.5">📝 Resumen Ejecutivo Escrito (Eventos)</h3>
+          <p id="pastorEventosNarrative" class="text-xs sm:text-sm text-gray-700 leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-white rounded-2xl p-3 border border-indigo-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-indigo-700">Eventos Realiz.</p>
+            <p id="pEvKpiTotal" class="text-2xl font-black text-indigo-800">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-emerald-700">Asistencias Acum.</p>
+            <p id="pEvKpiAsist" class="text-2xl font-black text-emerald-700">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-blue-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-vr-blue">Prom. por Evento</p>
+            <p id="pEvKpiAvg" class="text-2xl font-black text-vr-blue">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-amber-200 shadow-sm">
+            <p class="text-[10px] font-black uppercase text-amber-800">Mayor Asistencia</p>
+            <p id="pEvKpiMax" class="text-2xl font-black text-amber-700">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-indigo-800 mb-2">📊 Asistencia por Evento</h3>
+            <div class="h-52"><canvas id="chartPastorEventosList"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase text-indigo-800 mb-2">🏷️ Asistencia por Categoría</h3>
+            <div class="h-52"><canvas id="chartPastorEventosCat"></canvas></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
+          <h3 class="text-xs font-black uppercase tracking-wider text-indigo-800 mb-2">📋 Detalle de Eventos y Asistentes</h3>
+          <div id="pastorEventosTable" class="space-y-2.5 text-xs"></div>
         </div>
       </div>
 
@@ -1317,8 +1554,91 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: CREAR NUEVO EVENTO DE LA IGLESIA (CREA HOJA AUTOMÁTICA EN SHEETS)  -->
+  <!-- ========================================================================= -->
+  <div id="newEventoModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-indigo-400">
+        <div>
+          <h2 class="text-base font-black">🎪 Crear Nuevo Evento</h2>
+          <p class="text-[11px] text-indigo-200">Crea automáticamente una hoja nueva en Google Sheets</p>
+        </div>
+        <button onclick="closeNewEventoModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formNewEvento" onsubmit="createNewEvento(event)" class="p-4 space-y-3 text-sm">
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombre del Evento *</label>
+          <input type="text" id="nevNombre" required placeholder="Ej. Reunión de Mujeres — Dic 2026" class="w-full px-3 py-2 border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-600 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Categoría *</label>
+            <select id="nevCategoria" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="MUJERES">MUJERES</option>
+              <option value="HOMBRES">HOMBRES</option>
+              <option value="JÓVENES">JÓVENES</option>
+              <option value="NIÑOS">NIÑOS</option>
+              <option value="FAMILIAS / PAREJAS">FAMILIAS / PAREJAS</option>
+              <option value="ORACIÓN / VIGILIA">ORACIÓN / VIGILIA</option>
+              <option value="LIDERAZGO / CAPACITACIÓN">LIDERAZGO / CAPACITACIÓN</option>
+              <option value="GENERAL">GENERAL</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📅 Fecha *</label>
+            <input type="date" id="nevFecha" required class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Observaciones / Lugar</label>
+          <input type="text" id="nevObs" placeholder="Ej. Templo Principal · 6:00 PM" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewEventoModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" id="btnCreateEventoSubmit" class="flex-1 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl font-black text-xs shadow-md tap-effect">🎪✓ Crear Evento y Hoja</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: AGREGAR INVITADO EXTERNO A UN EVENTO                               -->
+  <!-- ========================================================================= -->
+  <div id="newEventoGuestModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b">
+        <h2 class="text-base font-black text-vr-orange">🌟 Agregar Invitado Externo al Evento</h2>
+        <button onclick="closeNewEventoGuestModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+      </div>
+      <form id="formNewEventoGuest" onsubmit="saveNewEventoGuest(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Nombre Completo *</label>
+          <input type="text" id="negNombre" required placeholder="Ej. Laura Gómez" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Teléfono</label>
+            <input type="tel" id="negTelefono" placeholder="Ej. 310..." class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Género</label>
+            <select id="negGenero" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
+              <option value="F">Femenino (F)</option>
+              <option value="M">Masculino (M)</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewEventoGuestModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-orange text-white rounded-xl font-black text-xs shadow tap-effect">✓ Agregar Asistente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="members.js"></script>
-  <script src="app.js?v=5.1"></script>
-  <script src="modules.js?v=5.1"></script>
+  <script src="app.js?v=6.0"></script>
+  <script src="modules.js?v=6.0"></script>
 </body>
 </html>
