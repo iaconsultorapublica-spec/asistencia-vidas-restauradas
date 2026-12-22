@@ -8,6 +8,8 @@ let currentPastorView = "home"; // 'home' | 'servicio' | 'consolidacion' | 'goti
 let consolidacionRecords = [];
 let integracionRecords = [];
 let goticasRecords = [];
+let goticasEntradasRecords = [];
+let currentGoticasTab = "inventario"; // 'inventario' | 'entradas' | 'salidas'
 let eventosRecords = [];
 let activeEventoId = null;
 let activeEventoFilter = "TODOS";
@@ -31,6 +33,10 @@ const MESES_ES_SHORT = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ag
     if (sg) goticasRecords = JSON.parse(sg);
   } catch (e) {}
   try {
+    const sge = localStorage.getItem("church_goticas_entradas_records");
+    if (sge) goticasEntradasRecords = JSON.parse(sge);
+  } catch (e) {}
+  try {
     const se = localStorage.getItem("church_eventos_records");
     if (se) eventosRecords = JSON.parse(se);
   } catch (e) {}
@@ -46,6 +52,10 @@ function saveIntegracionLocal() {
 
 function saveGoticasLocal() {
   try { localStorage.setItem("church_goticas_records", JSON.stringify(goticasRecords)); } catch (e) {}
+}
+
+function saveGoticasEntradasLocal() {
+  try { localStorage.setItem("church_goticas_entradas_records", JSON.stringify(goticasEntradasRecords)); } catch (e) {}
 }
 
 function saveEventosLocal() {
@@ -67,6 +77,11 @@ function applyCloudGoticas(list) {
   saveGoticasLocal();
 }
 
+function applyCloudGoticasEntradas(list) {
+  goticasEntradasRecords = Array.isArray(list) ? list : [];
+  saveGoticasEntradasLocal();
+}
+
 function applyCloudEventos(list) {
   eventosRecords = Array.isArray(list) ? list : [];
   saveEventosLocal();
@@ -75,7 +90,7 @@ function applyCloudEventos(list) {
 function onCloudDataUpdated() {
   const statusEl = document.getElementById("portalSyncStatus");
   if (statusEl) {
-    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.0</span>`;
+    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.1</span>`;
   }
   if (currentRole === "consolidacion") {
     renderConsolidacion();
@@ -695,14 +710,13 @@ function renderPastorHomeCards() {
 
   // Goticas de Amor card
   const gotTotal = goticasRecords.length;
-  const gotFams = new Set(goticasRecords.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
-  const gotItems = goticasRecords.reduce((a, r) => a + (Number(r.cant_items) || 0), 0);
+  const invSummary = computeGoticasInventory(goticasEntradasRecords, goticasRecords);
   const elGT = document.getElementById("cardGoticasTotal");
   if (elGT) elGT.textContent = gotTotal;
-  const elGF = document.getElementById("cardGoticasFamilias");
-  if (elGF) elGF.textContent = gotFams;
-  const elGI = document.getElementById("cardGoticasItems");
-  if (elGI) elGI.textContent = gotItems;
+  const elGR = document.getElementById("cardGoticasRecibidos");
+  if (elGR) elGR.textContent = invSummary.totalRecibidos;
+  const elGD = document.getElementById("cardGoticasDisponible");
+  if (elGD) elGD.textContent = invSummary.totalDisponible;
 
   // Eventos card
   const evTotal = eventosRecords.length;
@@ -1236,7 +1250,24 @@ function exportPastorMonthlyExcel() {
   goticasRecords.forEach(r => {
     gotRows.push([r.id, r.fecha, r.anio, r.mes, r.beneficiario, r.tipo_beneficiario, r.telefono, r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
   });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotRows), "Goticas_de_Amor");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotRows), "Goticas_Entregas");
+
+  const gotEntRows = [
+    ["ID", "Fecha", "Año", "Mes", "Donante / Origen", "Elementos Recibidos", "Otros Elementos", "Cant. Items", "Observaciones"]
+  ];
+  goticasEntradasRecords.forEach(r => {
+    gotEntRows.push([r.id, r.fecha, r.anio, r.mes, r.donante, r.elementos, r.otros_elementos, r.cant_items, r.observaciones]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotEntRows), "Goticas_Entradas");
+
+  const invAll = computeGoticasInventory(goticasEntradasRecords, goticasRecords);
+  const gotInvRows = [
+    ["Producto", "Recibidos (Entradas)", "Entregados (Salidas)", "Disponible (Saldo)"]
+  ];
+  invAll.items.forEach(it => {
+    gotInvRows.push([it.item, it.recibidos, it.entregados, it.disponible]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(gotInvRows), "Goticas_Inventario");
 
   const evRows = [
     ["ID", "Evento", "Categoría", "Fecha", "Año", "Mes", "Hoja Sheets", "Total Asistentes", "Observaciones"]
@@ -1574,6 +1605,224 @@ const CANASTA_FAMILIAR_CATEGORIAS = [
 ];
 
 let goticasBasketSelection = {}; // { "Arroz": 2, "Aceite": 1 }
+let goticasEntradaSelection = {}; // { "Arroz": 5, "Aceite": 2 }
+
+function parseGoticasItemString(elementosStr, otrosStr) {
+  const res = [];
+  const rawList = [
+    ...String(elementosStr || "").split(","),
+    ...String(otrosStr || "").split(",")
+  ].map(s => s.trim()).filter(Boolean);
+  rawList.forEach(raw => {
+    const m = raw.match(/^(.+?)\s*\(x(\d+)\)$/i);
+    const name = m ? m[1].trim() : raw;
+    const qty = m ? parseInt(m[2], 10) : 1;
+    if (name && qty > 0) res.push({ name, qty });
+  });
+  return res;
+}
+
+function computeGoticasInventory(entradasList, entregasList) {
+  const map = {}; // normKey -> { item, recibidos, entregados }
+  const upsert = (rawName, field, qty) => {
+    const key = normalizeText(rawName);
+    if (!key) return;
+    if (!map[key]) {
+      map[key] = { item: rawName.trim(), recibidos: 0, entregados: 0 };
+    }
+    map[key][field] += qty;
+  };
+
+  (entradasList || []).forEach(r => {
+    parseGoticasItemString(r.elementos, r.otros_elementos).forEach(({ name, qty }) => {
+      upsert(name, "recibidos", qty);
+    });
+  });
+
+  (entregasList || []).forEach(r => {
+    parseGoticasItemString(r.elementos, r.otros_elementos).forEach(({ name, qty }) => {
+      upsert(name, "entregados", qty);
+    });
+  });
+
+  const items = Object.values(map).map(entry => ({
+    item: entry.item,
+    recibidos: entry.recibidos,
+    entregados: entry.entregados,
+    disponible: entry.recibidos - entry.entregados
+  }));
+
+  items.sort((a, b) => b.disponible - a.disponible || b.recibidos - a.recibidos || a.item.localeCompare(b.item));
+
+  const totalRecibidos = items.reduce((acc, x) => acc + x.recibidos, 0);
+  const totalEntregados = items.reduce((acc, x) => acc + x.entregados, 0);
+  const totalDisponible = totalRecibidos - totalEntregados;
+
+  return { items, totalRecibidos, totalEntregados, totalDisponible };
+}
+
+function switchGoticasTab(tab) {
+  currentGoticasTab = tab;
+  const subInv = document.getElementById("gotSubInventario");
+  const subEnt = document.getElementById("gotSubEntradas");
+  const subSal = document.getElementById("gotSubSalidas");
+  const btnInv = document.getElementById("tabGotInventario");
+  const btnEnt = document.getElementById("tabGotEntradas");
+  const btnSal = document.getElementById("tabGotSalidas");
+
+  if (subInv) subInv.classList.toggle("hidden", tab !== "inventario");
+  if (subEnt) subEnt.classList.toggle("hidden", tab !== "entradas");
+  if (subSal) subSal.classList.toggle("hidden", tab !== "salidas");
+
+  const activeInv = "py-2 px-2 rounded-xl text-xs font-black bg-vr-blue text-white shadow transition tap-effect";
+  const activeEnt = "py-2 px-2 rounded-xl text-xs font-black bg-emerald-700 text-white shadow transition tap-effect";
+  const activeSal = "py-2 px-2 rounded-xl text-xs font-black bg-sky-700 text-white shadow transition tap-effect";
+  const inactive = "py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect";
+
+  if (btnInv) btnInv.className = tab === "inventario" ? activeInv : inactive;
+  if (btnEnt) btnEnt.className = tab === "entradas" ? activeEnt : inactive;
+  if (btnSal) btnSal.className = tab === "salidas" ? activeSal : inactive;
+
+  renderGoticas();
+}
+
+function renderGoticasEntradaChecklist() {
+  const container = document.getElementById("ngeBasketChecklist");
+  if (!container) return;
+
+  container.innerHTML = CANASTA_FAMILIAR_CATEGORIAS.map(cat => `
+    <div class="bg-gray-50 rounded-2xl p-2.5 border border-gray-200">
+      <p class="text-[11px] font-black text-emerald-800 mb-2">${cat.titulo}</p>
+      <div class="flex flex-wrap gap-1.5">
+        ${cat.items.map(item => {
+          const qty = goticasEntradaSelection[item] || 0;
+          const active = qty > 0;
+          const safeItem = item.replace(/'/g, "\\'");
+          if (active) {
+            return `
+              <div class="inline-flex items-center bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm overflow-hidden">
+                <button type="button" onclick="adjustGoticasEntradaItem('${safeItem}', -1)" class="px-2 py-1 hover:bg-emerald-800 font-black">−</button>
+                <span class="px-1.5 py-1">${item} <strong class="text-emerald-200">x${qty}</strong></span>
+                <button type="button" onclick="adjustGoticasEntradaItem('${safeItem}', 1)" class="px-2 py-1 hover:bg-emerald-800 font-black">+</button>
+              </div>
+            `;
+          }
+          return `
+            <button type="button" onclick="adjustGoticasEntradaItem('${safeItem}', 1)" class="tap-effect px-2.5 py-1 rounded-xl text-xs font-semibold bg-white text-gray-700 border border-gray-300 hover:border-emerald-500 hover:text-emerald-800 transition">
+              + ${item}
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  const totalSelected = Object.values(goticasEntradaSelection).reduce((a, b) => a + b, 0);
+  const countEl = document.getElementById("ngeSelectedCount");
+  if (countEl) countEl.textContent = `${totalSelected} artículo(s)`;
+}
+
+function adjustGoticasEntradaItem(itemName, delta) {
+  const next = (goticasEntradaSelection[itemName] || 0) + delta;
+  if (next <= 0) delete goticasEntradaSelection[itemName];
+  else goticasEntradaSelection[itemName] = next;
+  renderGoticasEntradaChecklist();
+}
+
+function searchGoticasEntradaMember(query) {
+  const box = document.getElementById("ngeMemberSuggestions");
+  if (!box) return;
+  const q = normalizeText(query);
+  if (q.length < 2 || q.includes("canastilla")) {
+    box.classList.add("hidden");
+    return;
+  }
+  const matches = members.filter(m => normalizeText(m.nombre).includes(q)).slice(0, 6);
+  if (matches.length === 0) {
+    box.classList.add("hidden");
+    return;
+  }
+  box.innerHTML = matches.map(m => {
+    const safeN = String(m.nombre || "").replace(/'/g, "\\'");
+    return `
+      <button type="button" onclick="selectGoticasEntradaMember('${safeN}')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 border-b border-gray-100 last:border-0 flex items-center justify-between">
+        <span class="font-bold text-gray-900">${m.nombre}</span>
+        <span class="text-[10px] text-emerald-700 font-black">Miembro #${m.id}</span>
+      </button>
+    `;
+  }).join("");
+  box.classList.remove("hidden");
+}
+
+function selectGoticasEntradaMember(nombre) {
+  document.getElementById("ngeDonante").value = nombre;
+  document.getElementById("ngeMemberSuggestions").classList.add("hidden");
+}
+
+function openNewGoticasEntradaModal() {
+  document.getElementById("formNewGoticasEntrada").reset();
+  document.getElementById("ngeDonante").value = "CANASTILLA DOMINICAL";
+  document.getElementById("ngeFecha").value = getTodayDateKey();
+  document.getElementById("ngeMemberSuggestions").classList.add("hidden");
+  goticasEntradaSelection = {};
+  renderGoticasEntradaChecklist();
+  document.getElementById("newGoticasEntradaModal").classList.remove("hidden");
+}
+
+function closeNewGoticasEntradaModal() {
+  document.getElementById("newGoticasEntradaModal").classList.add("hidden");
+}
+
+function saveNewGoticasEntrada(e) {
+  e.preventDefault();
+  const donante = (document.getElementById("ngeDonante").value.trim() || "CANASTILLA DOMINICAL").toUpperCase();
+  const fecha = document.getElementById("ngeFecha").value || getTodayDateKey();
+  const fParts = fecha.split("-");
+  const anio = fParts[0] || String(new Date().getFullYear());
+  const mes = MESES_ES_UPPER[parseInt(fParts[1], 10)] || MESES_ES_UPPER[new Date().getMonth() + 1];
+  const otros = document.getElementById("ngeOtros").value.trim();
+  const obs = document.getElementById("ngeObs").value.trim();
+
+  const entries = Object.entries(goticasEntradaSelection);
+  if (entries.length === 0 && !otros) {
+    alert("Selecciona al menos un artículo recibido o escribe uno en 'Otros elementos'.");
+    return;
+  }
+
+  const elementosStr = entries.map(([k, qty]) => qty > 1 ? `${k} (x${qty})` : k).join(", ");
+  const cantItems = entries.reduce((acc, [, qty]) => acc + qty, 0) + (otros ? otros.split(",").filter(x => x.trim()).length : 0);
+  const nextId = goticasEntradasRecords.length > 0 ? Math.max(...goticasEntradasRecords.map(r => Number(r.id) || 0)) + 1 : 1;
+
+  const record = {
+    id: nextId,
+    fecha,
+    anio,
+    mes,
+    donante,
+    elementos: elementosStr,
+    otros_elementos: otros,
+    cant_items: cantItems,
+    observaciones: obs
+  };
+
+  goticasEntradasRecords.push(record);
+  saveGoticasEntradasLocal();
+  closeNewGoticasEntradaModal();
+  renderGoticas();
+  if (currentRole === "pastor") renderPastorDashboard();
+
+  postToBackend({ action: "add_goticas_entrada", record });
+  alert(`📥 ¡Artículos recibidos registrados!\n\nOrigen: ${donante}\nTotal artículos: ${cantItems}\nSumado al inventario y guardado en Google Sheets.`);
+}
+
+function deleteGoticasEntrada(id, origen) {
+  if (!confirm(`¿Eliminar el registro de entrada de "${origen}"?`)) return;
+  goticasEntradasRecords = goticasEntradasRecords.filter(r => Number(r.id) !== Number(id));
+  saveGoticasEntradasLocal();
+  renderGoticas();
+  if (currentRole === "pastor") renderPastorDashboard();
+  postToBackend({ action: "delete_goticas_entrada", id: Number(id) });
+}
 
 function renderGoticasBasketChecklist() {
   const container = document.getElementById("ngBasketChecklist");
@@ -1726,7 +1975,17 @@ function renderGoticas() {
   const anio = document.getElementById("goticasFilterAnio")?.value || "TODOS";
   const mes = document.getElementById("goticasFilterMes")?.value || "TODOS";
 
-  const filtered = goticasRecords.filter(r => {
+  const filteredEntradas = goticasEntradasRecords.filter(r => {
+    if (anio !== "TODOS" && String(r.anio) !== anio) return false;
+    if (mes !== "TODOS" && String(r.mes || "").toUpperCase() !== mes) return false;
+    if (q) {
+      const hay = normalizeText(`${r.donante} ${r.elementos} ${r.otros_elementos} ${r.observaciones}`);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const filteredSalidas = goticasRecords.filter(r => {
     if (anio !== "TODOS" && String(r.anio) !== anio) return false;
     if (mes !== "TODOS" && String(r.mes || "").toUpperCase() !== mes) return false;
     if (q) {
@@ -1736,95 +1995,179 @@ function renderGoticas() {
     return true;
   });
 
-  const now = new Date();
-  const curMonthName = MESES_ES_UPPER[now.getMonth() + 1];
-  const curYearStr = String(now.getFullYear());
-  const thisMonthCount = goticasRecords.filter(r => String(r.anio) === curYearStr && String(r.mes).toUpperCase() === curMonthName).length;
-  const uniqueFams = new Set(filtered.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
-  const totalItems = filtered.reduce((acc, r) => acc + (Number(r.cant_items) || 0), 0);
+  // Inventario calculado con los mismos filtros de año/mes (sin filtro de texto para KPIs globales del periodo)
+  const periodEntradas = goticasEntradasRecords.filter(r =>
+    (anio === "TODOS" || String(r.anio) === anio) && (mes === "TODOS" || String(r.mes || "").toUpperCase() === mes)
+  );
+  const periodSalidas = goticasRecords.filter(r =>
+    (anio === "TODOS" || String(r.anio) === anio) && (mes === "TODOS" || String(r.mes || "").toUpperCase() === mes)
+  );
+  const inv = computeGoticasInventory(periodEntradas, periodSalidas);
 
-  document.getElementById("kpiGotTotal").textContent = filtered.length;
-  document.getElementById("kpiGotFamilias").textContent = uniqueFams;
-  document.getElementById("kpiGotMes").textContent = thisMonthCount;
-  document.getElementById("kpiGotItems").textContent = totalItems;
+  const elRec = document.getElementById("kpiGotRecibidos");
+  if (elRec) elRec.textContent = inv.totalRecibidos;
+  const elEnt = document.getElementById("kpiGotEntregados");
+  if (elEnt) elEnt.textContent = inv.totalEntregados;
+  const elDisp = document.getElementById("kpiGotDisponible");
+  if (elDisp) elDisp.textContent = inv.totalDisponible;
+  const elMerc = document.getElementById("kpiGotMercados");
+  if (elMerc) elMerc.textContent = periodSalidas.length;
 
-  const container = document.getElementById("goticasListContainer");
-  if (filtered.length === 0) {
-    container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">Aún no hay entregas registradas en este filtro. Toca <strong>"💧➕ Registrar Entrega de Mercado"</strong> para crear la primera.</div>`;
-    return;
+  // 1. RENDER INVENTARIO
+  const invContainer = document.getElementById("goticasInventoryContainer");
+  if (invContainer) {
+    const invItems = q ? inv.items.filter(x => normalizeText(x.item).includes(q)) : inv.items;
+    if (invItems.length === 0) {
+      invContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">Aún no hay movimientos de inventario en este filtro.<br>Toca <strong>"📥 + Recibido (Entrada)"</strong> cuando llegue la canastilla dominical.</div>`;
+    } else {
+      invContainer.innerHTML = `
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-vr-blue text-white">
+                <th class="p-2.5">Producto</th>
+                <th class="p-2.5 text-center">📥 Recibido</th>
+                <th class="p-2.5 text-center">📤 Entregado</th>
+                <th class="p-2.5 text-right">📦 Disponible</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              ${invItems.map(it => {
+                const badgeCls = it.disponible > 0
+                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                  : (it.disponible === 0 ? "bg-gray-100 text-gray-600 border-gray-200" : "bg-red-100 text-red-700 border-red-200");
+                return `
+                  <tr class="hover:bg-gray-50">
+                    <td class="p-2.5 font-bold text-gray-900">${it.item}</td>
+                    <td class="p-2.5 text-center font-bold text-emerald-700">${it.recibidos}</td>
+                    <td class="p-2.5 text-center font-bold text-sky-700">${it.entregados}</td>
+                    <td class="p-2.5 text-right"><span class="inline-block px-2.5 py-0.5 rounded-full font-black border ${badgeCls}">${it.disponible}</span></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
   }
 
-  const sorted = [...filtered].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
-  container.innerHTML = sorted.map(r => {
-    const safeName = String(r.beneficiario || "").replace(/'/g, "\\'");
-    const isMember = r.tipo_beneficiario === "MIEMBRO";
-    const pills = [
-      ...String(r.elementos || "").split(",").map(s => s.trim()).filter(Boolean),
-      ...String(r.otros_elementos || "").split(",").map(s => s.trim()).filter(Boolean)
-    ];
-    return `
-      <div class="bg-white rounded-2xl p-3.5 border border-sky-200 shadow-sm space-y-2">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-1 mb-1">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isMember ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">${isMember ? 'MIEMBRO' : 'EXTERNO'}</span>
-              <span class="text-[10px] font-bold text-gray-500">📅 ${r.fecha || (r.mes + " " + r.anio)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">🧺 ${r.cant_items || pills.length} art.</span>
+  // 2. RENDER ENTRADAS (RECIBIDOS)
+  const entContainer = document.getElementById("goticasEntradasListContainer");
+  if (entContainer) {
+    if (filteredEntradas.length === 0) {
+      entContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">Aún no hay entradas registradas en este filtro. Toca <strong>"📥 + Recibido (Entrada)"</strong> para registrar los alimentos de la canastilla dominical.</div>`;
+    } else {
+      const sortedEnt = [...filteredEntradas].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
+      entContainer.innerHTML = sortedEnt.map(r => {
+        const safeOrigen = String(r.donante || "CANASTILLA DOMINICAL").replace(/'/g, "\\'");
+        const pills = [
+          ...String(r.elementos || "").split(",").map(s => s.trim()).filter(Boolean),
+          ...String(r.otros_elementos || "").split(",").map(s => s.trim()).filter(Boolean)
+        ];
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 shadow-sm space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">📥 ENTRADA</span>
+                  <span class="text-[10px] font-bold text-gray-500">📅 ${r.fecha || (r.mes + " " + r.anio)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">🧺 +${r.cant_items || pills.length} art.</span>
+                </div>
+                <h3 class="font-black text-base text-emerald-900 leading-tight">${r.donante || "CANASTILLA DOMINICAL"}</h3>
+              </div>
+              <button onclick="deleteGoticasEntrada(${r.id}, '${safeOrigen}')" title="Eliminar entrada" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
             </div>
-            <h3 onclick="openPersonProfile('${safeName}')" class="font-black text-base text-vr-blue hover:underline cursor-pointer leading-tight">${r.beneficiario}</h3>
-            ${r.telefono ? `<p class="text-xs text-gray-500">📱 ${r.telefono}</p>` : ""}
+            <div class="flex flex-wrap gap-1">
+              ${pills.map(p => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-900 border border-emerald-100">${p}</span>`).join("")}
+            </div>
+            ${r.observaciones ? `<p class="text-xs text-gray-600 bg-gray-50 rounded-xl px-2.5 py-1.5 border border-gray-100"><strong>📝 Nota:</strong> ${r.observaciones}</p>` : ""}
           </div>
-          <button onclick="deleteGoticasRecord(${r.id}, '${safeName}')" title="Eliminar registro" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
-        </div>
-        <div class="flex flex-wrap gap-1">
-          ${pills.map(p => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-900 border border-sky-100">${p}</span>`).join("")}
-        </div>
-        ${r.observaciones ? `<p class="text-xs text-gray-600 bg-gray-50 rounded-xl px-2.5 py-1.5 border border-gray-100"><strong>📝 Nota:</strong> ${r.observaciones}</p>` : ""}
-      </div>
-    `;
-  }).join("");
+        `;
+      }).join("");
+    }
+  }
+
+  // 3. RENDER SALIDAS (ENTREGAS)
+  const container = document.getElementById("goticasListContainer");
+  if (container) {
+    if (filteredSalidas.length === 0) {
+      container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 border border-gray-200">Aún no hay entregas registradas en este filtro. Toca <strong>"📤 + Entrega (Salida)"</strong> para registrar un mercado entregado.</div>`;
+    } else {
+      const sorted = [...filteredSalidas].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")) || Number(b.id) - Number(a.id));
+      container.innerHTML = sorted.map(r => {
+        const safeName = String(r.beneficiario || "").replace(/'/g, "\\'");
+        const isMember = r.tipo_beneficiario === "MIEMBRO";
+        const pills = [
+          ...String(r.elementos || "").split(",").map(s => s.trim()).filter(Boolean),
+          ...String(r.otros_elementos || "").split(",").map(s => s.trim()).filter(Boolean)
+        ];
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-sky-200 shadow-sm space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1 mb-1">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isMember ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">${isMember ? 'MIEMBRO' : 'EXTERNO'}</span>
+                  <span class="text-[10px] font-bold text-gray-500">📅 ${r.fecha || (r.mes + " " + r.anio)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-50 text-sky-800 border border-sky-200">🧺 −${r.cant_items || pills.length} art.</span>
+                </div>
+                <h3 onclick="openPersonProfile('${safeName}')" class="font-black text-base text-vr-blue hover:underline cursor-pointer leading-tight">${r.beneficiario}</h3>
+                ${r.telefono ? `<p class="text-xs text-gray-500">📱 ${r.telefono}</p>` : ""}
+              </div>
+              <button onclick="deleteGoticasRecord(${r.id}, '${safeName}')" title="Eliminar registro" class="p-1.5 text-gray-300 hover:text-red-500 rounded-lg">🗑️</button>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${pills.map(p => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-900 border border-sky-100">${p}</span>`).join("")}
+            </div>
+            ${r.observaciones ? `<p class="text-xs text-gray-600 bg-gray-50 rounded-xl px-2.5 py-1.5 border border-gray-100"><strong>📝 Nota:</strong> ${r.observaciones}</p>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+  }
 }
 
 function renderPastorGoticas() {
   const yearVal = document.getElementById("pastorGoticasYear")?.value || "TODOS";
   const monthVal = document.getElementById("pastorGoticasMonth")?.value || "TODOS";
 
+  const yearEntradas = yearVal === "TODOS" ? goticasEntradasRecords : goticasEntradasRecords.filter(r => String(r.anio) === yearVal);
+  const entRows = monthVal === "TODOS" ? yearEntradas : yearEntradas.filter(r => String(r.mes || "").toUpperCase() === monthVal);
+
   const yearRows = yearVal === "TODOS" ? goticasRecords : goticasRecords.filter(r => String(r.anio) === yearVal);
   const rows = monthVal === "TODOS" ? yearRows : yearRows.filter(r => String(r.mes || "").toUpperCase() === monthVal);
 
   const total = rows.length;
   const uniqueFams = new Set(rows.map(r => normalizeText(r.beneficiario)).filter(Boolean)).size;
-  const totalItems = rows.reduce((a, r) => a + (Number(r.cant_items) || 0), 0);
   const memCount = rows.filter(r => r.tipo_beneficiario === "MIEMBRO").length;
   const extCount = total - memCount;
+
+  const inv = computeGoticasInventory(entRows, rows);
 
   // Contar productos más entregados
   const prodMap = {};
   rows.forEach(r => {
-    const allItems = [
-      ...String(r.elementos || "").split(","),
-      ...String(r.otros_elementos || "").split(",")
-    ].map(s => s.trim()).filter(Boolean);
-    allItems.forEach(raw => {
-      const m = raw.match(/^(.+?)\s*\(x(\d+)\)$/i);
-      const name = m ? m[1].trim() : raw;
-      const qty = m ? parseInt(m[2], 10) : 1;
+    parseGoticasItemString(r.elementos, r.otros_elementos).forEach(({ name, qty }) => {
       prodMap[name] = (prodMap[name] || 0) + qty;
     });
   });
   const topProds = Object.entries(prodMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
 
   const periodTitle = (monthVal !== "TODOS" ? `${monthVal} ` : "") + (yearVal === "TODOS" ? "en total" : `de ${yearVal}`);
-  const narrative = total === 0
-    ? `Aún no se registran entregas del programa Goticas de Amor ${periodTitle}. Cuando el equipo registre el primer mercado desde la app, aquí aparecerán automáticamente el resumen, las gráficas y el inventario entregado.`
-    : `En el periodo seleccionado (${periodTitle}), el programa Goticas de Amor ha bendecido a ${uniqueFams} familia(s) con ${total} mercado(s) solidario(s), sumando ${totalItems} artículos de la canasta familiar (${memCount} entregas a miembros de la iglesia y ${extCount} a familias externas).` +
-      (topProds.length > 0 ? ` Los productos más entregados han sido: ${topProds.slice(0, 4).map(([k, v]) => `${k} (${v})`).join(", ")}.` : "");
+  const narrative = (total === 0 && entRows.length === 0)
+    ? `Aún no se registran movimientos en Goticas de Amor ${periodTitle}. Cuando el equipo registre artículos recibidos en la canastilla o entregue un mercado, aquí aparecerá el balance completo.`
+    : `En el periodo seleccionado (${periodTitle}), se han recibido ${inv.totalRecibidos} artículo(s) en ${entRows.length} ingreso(s) de canastilla/donaciones, y se han entregado ${inv.totalEntregados} artículo(s) en ${total} mercado(s) solidario(s) a ${uniqueFams} familia(s) (${memCount} miembros y ${extCount} externos). Saldo disponible actual: ${inv.totalDisponible} artículo(s).` +
+      (topProds.length > 0 ? ` Productos más entregados: ${topProds.slice(0, 4).map(([k, v]) => `${k} (${v})`).join(", ")}.` : "");
   document.getElementById("pastorGoticasNarrative").textContent = narrative;
 
-  document.getElementById("pGotKpiTotal").textContent = total;
-  document.getElementById("pGotKpiFamilias").textContent = uniqueFams;
-  document.getElementById("pGotKpiItems").textContent = totalItems;
-  document.getElementById("pGotKpiSplit").textContent = `${memCount} / ${extCount}`;
+  const elRec = document.getElementById("pGotKpiRecibidos");
+  if (elRec) elRec.textContent = inv.totalRecibidos;
+  const elEnt = document.getElementById("pGotKpiEntregados");
+  if (elEnt) elEnt.textContent = inv.totalEntregados;
+  const elDisp = document.getElementById("pGotKpiDisponible");
+  if (elDisp) elDisp.textContent = inv.totalDisponible;
+  const elTot = document.getElementById("pGotKpiTotal");
+  if (elTot) elTot.textContent = `${total} / ${uniqueFams}`;
 
   if (typeof Chart !== "undefined") {
     const monthCounts = MESES_ES_UPPER.slice(1).map(mes => ({
@@ -1852,6 +2195,60 @@ function renderPastorGoticas() {
     });
   }
 
+  // Tabla de Inventario Disponible
+  const stockEl = document.getElementById("pastorGoticasStockTable");
+  if (stockEl) {
+    if (inv.items.length === 0) {
+      stockEl.innerHTML = `<p class="text-gray-500 text-center py-3">Sin artículos registrados aún en este periodo.</p>`;
+    } else {
+      stockEl.innerHTML = `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-amber-700 text-white">
+              <th class="p-2 rounded-tl-lg">Producto</th>
+              <th class="p-2 text-center">📥 Recibidos</th>
+              <th class="p-2 text-center">📤 Entregados</th>
+              <th class="p-2 text-right rounded-tr-lg">📦 Disponible</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            ${inv.items.map(it => {
+              const cls = it.disponible > 0 ? "text-emerald-700 font-black" : (it.disponible === 0 ? "text-gray-500 font-bold" : "text-red-700 font-black");
+              return `
+                <tr class="hover:bg-amber-50/40">
+                  <td class="p-2 font-bold text-gray-800">${it.item}</td>
+                  <td class="p-2 text-center font-bold text-emerald-700">${it.recibidos}</td>
+                  <td class="p-2 text-center font-bold text-sky-700">${it.entregados}</td>
+                  <td class="p-2 text-right ${cls}">${it.disponible}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
+  // Tabla de Entradas Recientes
+  const entTableEl = document.getElementById("pastorGoticasEntradasTable");
+  if (entTableEl) {
+    if (entRows.length === 0) {
+      entTableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay entradas registradas en este periodo.</p>`;
+    } else {
+      const sortedEnt = [...entRows].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+      entTableEl.innerHTML = sortedEnt.map(r => `
+        <div class="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-1">
+          <div class="flex justify-between items-center font-black">
+            <span class="text-emerald-900">${r.donante || "CANASTILLA DOMINICAL"}</span>
+            <span class="text-[10px] text-emerald-800">📅 ${r.fecha} · 🧺 +${r.cant_items} art.</span>
+          </div>
+          <p class="text-gray-700"><strong>Recibido:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
+          ${r.observaciones ? `<p class="text-gray-500"><strong>Nota:</strong> ${r.observaciones}</p>` : ""}
+        </div>
+      `).join("");
+    }
+  }
+
   const tableEl = document.getElementById("pastorGoticasTable");
   if (rows.length === 0) {
     tableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay entregas registradas en este periodo.</p>`;
@@ -1863,7 +2260,7 @@ function renderPastorGoticas() {
         <div class="p-3 rounded-xl bg-sky-50/50 border border-sky-200 space-y-1">
           <div class="flex justify-between items-center font-black">
             <button onclick="openPersonProfile('${safeName}')" class="text-vr-blue hover:underline text-left">${r.beneficiario}</button>
-            <span class="text-[10px] text-sky-800">📅 ${r.fecha} · 🧺 ${r.cant_items} art.</span>
+            <span class="text-[10px] text-sky-800">📅 ${r.fecha} · 🧺 −${r.cant_items} art.</span>
           </div>
           <p class="text-gray-700"><strong>Canasta:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
           ${r.observaciones ? `<p class="text-gray-500"><strong>Nota:</strong> ${r.observaciones}</p>` : ""}

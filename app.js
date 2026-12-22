@@ -71,6 +71,9 @@ async function manualSyncFromCloud() {
         if (Array.isArray(data.goticas) && typeof applyCloudGoticas === "function") {
           applyCloudGoticas(data.goticas);
         }
+        if (Array.isArray(data.goticas_entradas) && typeof applyCloudGoticasEntradas === "function") {
+          applyCloudGoticasEntradas(data.goticas_entradas);
+        }
         if (Array.isArray(data.eventos) && typeof applyCloudEventos === "function") {
           applyCloudEventos(data.eventos);
         }
@@ -80,8 +83,9 @@ async function manualSyncFromCloud() {
         const syncedDays = data.attendance ? Object.keys(data.attendance).length : 0;
         const consolCount = Array.isArray(data.consolidacion) ? data.consolidacion.length : 0;
         const goticasCount = Array.isArray(data.goticas) ? data.goticas.length : 0;
+        const goticasEntradasCount = Array.isArray(data.goticas_entradas) ? data.goticas_entradas.length : 0;
         const eventosCount = Array.isArray(data.eventos) ? data.eventos.length : 0;
-        alert("✅ ¡Sincronización exitosa!\n\n• Miembros: " + members.length + (syncedDays > 0 ? "\n• Domingos con asistencia: " + syncedDays : "") + (consolCount > 0 ? "\n• Consolidación: " + consolCount : "") + "\n• Goticas de Amor: " + goticasCount + "\n• Eventos de la Iglesia: " + eventosCount);
+        alert("✅ ¡Sincronización exitosa!\n\n• Miembros: " + members.length + (syncedDays > 0 ? "\n• Domingos con asistencia: " + syncedDays : "") + (consolCount > 0 ? "\n• Consolidación: " + consolCount : "") + "\n• Goticas de Amor: " + goticasEntradasCount + " entradas / " + goticasCount + " entregas\n• Eventos de la Iglesia: " + eventosCount);
         return;
       }
     }
@@ -318,6 +322,9 @@ async function syncMembersFromCloud() {
       }
       if (Array.isArray(data.goticas) && typeof applyCloudGoticas === "function") {
         applyCloudGoticas(data.goticas);
+      }
+      if (Array.isArray(data.goticas_entradas) && typeof applyCloudGoticasEntradas === "function") {
+        applyCloudGoticasEntradas(data.goticas_entradas);
       }
       if (Array.isArray(data.eventos) && typeof applyCloudEventos === "function") {
         applyCloudEventos(data.eventos);
