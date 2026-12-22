@@ -115,7 +115,7 @@
             <div class="flex items-center space-x-2">
               <span class="text-lg font-black text-white">Eventos de la Iglesia</span>
             </div>
-            <p class="text-xs text-indigo-100 mt-0.5 leading-snug">Asistencia en reuniones de mujeres, hombres, jóvenes y eventos especiales</p>
+            <p class="text-xs text-indigo-100 mt-0.5 leading-snug">Asistencia en reuniones de mujeres, hombres, jóvenes, ayunos y eventos especiales</p>
           </div>
           <span class="text-indigo-300 font-black text-xl">→</span>
         </button>
@@ -552,6 +552,7 @@
           </select>
           <select id="eventosFilterCat" onchange="renderEventosList()" class="px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold text-gray-700">
             <option value="TODOS" selected>Categoría: Todas</option>
+            <option value="AYUNOS">🙏 AYUNOS</option>
             <option value="MUJERES">MUJERES</option>
             <option value="HOMBRES">HOMBRES</option>
             <option value="JÓVENES">JÓVENES</option>
@@ -561,6 +562,16 @@
             <option value="LIDERAZGO / CAPACITACIÓN">LIDERAZGO / CAPACITACIÓN</option>
             <option value="GENERAL">GENERAL</option>
           </select>
+        </div>
+
+        <!-- Acceso rápido a Ayunos y Categorías -->
+        <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+          <button onclick="quickFilterEventosCat('TODOS')" class="px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-indigo-50 tap-effect">Todos</button>
+          <button onclick="quickFilterEventosCat('AYUNOS')" class="px-3 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200 tap-effect">🙏 Ayunos</button>
+          <button onclick="quickFilterEventosCat('MUJERES')" class="px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-indigo-50 tap-effect">Mujeres</button>
+          <button onclick="quickFilterEventosCat('HOMBRES')" class="px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-indigo-50 tap-effect">Hombres</button>
+          <button onclick="quickFilterEventosCat('JÓVENES')" class="px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-indigo-50 tap-effect">Jóvenes</button>
+          <button onclick="quickFilterEventosCat('ORACIÓN / VIGILIA')" class="px-3 py-1.5 rounded-full bg-white border border-gray-300 text-gray-700 hover:bg-indigo-50 tap-effect">Oración / Vigilia</button>
         </div>
 
         <div id="eventosListContainer" class="space-y-2.5"></div>
@@ -613,8 +624,11 @@
     <!-- BARRA INFERIOR DE EVENTOS (LISTA) -->
     <div id="eventosListBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
       <div class="max-w-4xl mx-auto flex items-center space-x-2">
-        <button onclick="openNewEventoModal()" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3.5 px-4 rounded-2xl flex items-center justify-center space-x-2 text-xs sm:text-sm shadow-md tap-effect">
-          <span>🎪➕ Crear Nuevo Evento (crea hoja en Sheets)</span>
+        <button onclick="openNewEventoModal('AYUNOS')" class="py-3.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-black rounded-2xl flex items-center justify-center space-x-1 text-xs sm:text-sm shadow-md tap-effect">
+          <span>🙏 + Ayuno</span>
+        </button>
+        <button onclick="openNewEventoModal()" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
+          <span>🎪 + Nuevo Evento (Hoja Sheets)</span>
         </button>
       </div>
     </div>
@@ -765,7 +779,7 @@
                 </div>
                 <span class="text-indigo-600 font-black text-xl">→</span>
               </div>
-              <p class="text-xs text-gray-600 mb-3">Asistencia a reuniones de mujeres, hombres, jóvenes, vigilias y actividades citadas por la iglesia.</p>
+              <p class="text-xs text-gray-600 mb-3">Asistencia a ayunos, reuniones de mujeres, hombres, jóvenes, vigilias y actividades citadas por la iglesia.</p>
               <div class="grid grid-cols-3 gap-2 text-center">
                 <div class="bg-indigo-50 rounded-xl p-2 border border-indigo-100">
                   <p class="text-[10px] font-bold text-indigo-700 uppercase">Eventos</p>
@@ -1106,6 +1120,7 @@
             </select>
             <select id="pastorEventosCat" onchange="renderPastorEventos()" class="px-3 py-2 rounded-xl bg-white text-indigo-900 font-black text-xs sm:text-sm shadow">
               <option value="TODOS" selected>Todas las Categorías</option>
+              <option value="AYUNOS">🙏 AYUNOS</option>
               <option value="MUJERES">MUJERES</option>
               <option value="HOMBRES">HOMBRES</option>
               <option value="JÓVENES">JÓVENES</option>
@@ -1668,6 +1683,7 @@
           <div>
             <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Categoría *</label>
             <select id="nevCategoria" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold">
+              <option value="AYUNOS">🙏 AYUNOS</option>
               <option value="MUJERES">MUJERES</option>
               <option value="HOMBRES">HOMBRES</option>
               <option value="JÓVENES">JÓVENES</option>

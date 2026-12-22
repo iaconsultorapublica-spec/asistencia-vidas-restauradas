@@ -2310,12 +2310,15 @@ function renderEventosList() {
   container.innerHTML = sorted.map(ev => {
     const count = ev.attendees ? ev.attendees.length : Number(ev.total_asistentes || 0);
     const safeName = String(ev.nombre || "").replace(/'/g, "\\'");
+    const isAyuno = String(ev.categoria || "").toUpperCase() === "AYUNOS";
+    const catBadgeCls = isAyuno ? "bg-amber-100 text-amber-900 border border-amber-300" : "bg-indigo-100 text-indigo-800";
+    const catLabel = isAyuno ? "🙏 AYUNOS" : (ev.categoria || "GENERAL");
     return `
-      <div class="bg-white rounded-2xl p-3.5 border border-indigo-200 shadow-sm space-y-2.5">
+      <div class="bg-white rounded-2xl p-3.5 border ${isAyuno ? 'border-amber-300' : 'border-indigo-200'} shadow-sm space-y-2.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1 mb-1">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-800">${ev.categoria || "GENERAL"}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${catBadgeCls}">${catLabel}</span>
               <span class="text-[10px] font-bold text-gray-500">📅 ${ev.fecha || (ev.mes + " " + ev.anio)}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">👥 ${count} asistentes</span>
             </div>
@@ -2334,9 +2337,25 @@ function renderEventosList() {
   }).join("");
 }
 
-function openNewEventoModal() {
+function quickFilterEventosCat(catVal) {
+  const sel = document.getElementById("eventosFilterCat");
+  if (sel) sel.value = catVal;
+  renderEventosList();
+}
+
+function openNewEventoModal(defaultCategory) {
   document.getElementById("formNewEvento").reset();
   document.getElementById("nevFecha").value = getTodayDateKey();
+  const catSel = document.getElementById("nevCategoria");
+  const nameInp = document.getElementById("nevNombre");
+  if (defaultCategory && catSel) {
+    catSel.value = defaultCategory;
+  }
+  if (nameInp) {
+    nameInp.placeholder = defaultCategory === "AYUNOS"
+      ? "Ej. Ayuno Congregacional — Dic 2026"
+      : "Ej. Reunión de Mujeres — Dic 2026";
+  }
   document.getElementById("newEventoModal").classList.remove("hidden");
 }
 
@@ -2687,7 +2706,7 @@ function renderPastorEventos() {
         labels: Object.keys(catMap).length > 0 ? Object.entries(catMap).map(([k, v]) => `${k}: ${v}`) : ["Sin datos"],
         datasets: [{
           data: Object.keys(catMap).length > 0 ? Object.values(catMap) : [1],
-          backgroundColor: ["#4338CA", "#7A3535", "#0284C7", "#236B2B", "#F59E0B", "#EC4899", "#64748B"]
+          backgroundColor: ["#4338CA", "#D97706", "#7A3535", "#0284C7", "#236B2B", "#F59E0B", "#EC4899", "#64748B"]
         }]
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
