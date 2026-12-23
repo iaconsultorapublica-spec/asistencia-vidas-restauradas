@@ -90,7 +90,7 @@ function applyCloudEventos(list) {
 function onCloudDataUpdated() {
   const statusEl = document.getElementById("portalSyncStatus");
   if (statusEl) {
-    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.3</span>`;
+    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.4</span>`;
   }
   if (currentRole === "consolidacion") {
     renderConsolidacion();

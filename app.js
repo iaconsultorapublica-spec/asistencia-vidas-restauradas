@@ -1,5 +1,48 @@
 
 const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwoCN-QUak4GpP8Ip5NKSytpqCbs6zylTAOAg_hsLEJdsRImOF1TDbu0x7Ry2hGpf0/exec";
+let inactivosMembers = [];
+
+function loadInactivosLocal() {
+  try {
+    const raw = localStorage.getItem("church_servicio_inactivos");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) inactivosMembers = parsed;
+    }
+  } catch (e) {}
+}
+
+function saveInactivosLocal() {
+  try {
+    localStorage.setItem("church_servicio_inactivos", JSON.stringify(inactivosMembers));
+  } catch (e) {}
+  updateInactivosBadge();
+}
+
+function updateInactivosBadge() {
+  const badge = document.getElementById("inactivosCountBadge");
+  if (badge) badge.textContent = inactivosMembers.length;
+}
+
+function applyCloudInactivos(cloudList) {
+  if (!Array.isArray(cloudList)) return;
+  const activeNames = new Set((members || []).map(m => normalizeText(m.nombre)));
+  const mergedMap = new Map();
+  // Primero los de la nube (fuente oficial compartida entre celulares)
+  cloudList.forEach(item => {
+    if (!item || !item.nombre) return;
+    const key = normalizeText(item.nombre);
+    if (!activeNames.has(key)) mergedMap.set(key, item);
+  });
+  // Conservar también los retirados localmente que aún no estén en la nube
+  (inactivosMembers || []).forEach(item => {
+    if (!item || !item.nombre) return;
+    const key = normalizeText(item.nombre);
+    if (!activeNames.has(key) && !mergedMap.has(key)) mergedMap.set(key, item);
+  });
+  inactivosMembers = Array.from(mergedMap.values());
+  saveInactivosLocal();
+}
 
 // Re-mapear asistencia por nombre cuando cambia el listado/numeración desde la nube
 function remapAttendanceByName(oldMembers, newMembers) {
@@ -76,6 +119,9 @@ async function manualSyncFromCloud() {
         }
         if (Array.isArray(data.eventos) && typeof applyCloudEventos === "function") {
           applyCloudEventos(data.eventos);
+        }
+        if (Array.isArray(data.inactivos)) {
+          applyCloudInactivos(data.inactivos);
         }
         saveMembers();
         renderApp();
@@ -274,6 +320,10 @@ function loadData() {
     }
   }
 
+  // Load Inactive / Deleted Members (for recovery)
+  loadInactivosLocal();
+  updateInactivosBadge();
+
   // Determine current Sunday (defaults to nearest)
   const todayStr = new Date().toISOString().split("T")[0];
   let defaultSunday = SUNDAYS.find(s => s.id >= todayStr);
@@ -328,6 +378,9 @@ async function syncMembersFromCloud() {
       }
       if (Array.isArray(data.eventos) && typeof applyCloudEventos === "function") {
         applyCloudEventos(data.eventos);
+      }
+      if (Array.isArray(data.inactivos)) {
+        applyCloudInactivos(data.inactivos);
       }
       saveMembers();
       renderApp();
@@ -1032,9 +1085,22 @@ function copyHex(hex) {
 }
 
 
-// Eliminar / Dar de baja a una persona de la base de datos de la app
+// Eliminar / Dar de baja a una persona de la base de datos de la app (con respaldo para recuperar)
 function confirmDeleteMember(id, name) {
-  if (confirm(`¿Estás seguro de eliminar a:\n\n"${name}"\n\nde la base de datos de asistencia?\n\nEsta persona ya no asistirá y será retirada del padrón.`)) {
+  if (confirm(`¿Estás seguro de retirar a:\n\n"${name}"\n\ndel padrón activo de asistencia?\n\nPodrás recuperarlo(a) después en el botón "♻️ Recuperar" si vuelve a asistir.`)) {
+    // 0. Respaldar el registro completo en la lista de Inactivos para poder recuperarlo
+    const targetObj = members.find(m => Number(m.id) === Number(id)) || members.find(m => normalizeText(m.nombre) === normalizeText(name));
+    if (targetObj) {
+      const normTarget = normalizeText(targetObj.nombre);
+      inactivosMembers = inactivosMembers.filter(im => normalizeText(im.nombre) !== normTarget);
+      inactivosMembers.unshift({
+        ...targetObj,
+        fecha_baja: typeof getTodayDateKey === "function" ? getTodayDateKey() : new Date().toISOString().split("T")[0],
+        motivo: "Retirado por inasistencia"
+      });
+      saveInactivosLocal();
+    }
+
     // 1. Filtrar lista de miembros y guardar mapa oldId -> newId antes de re-numerar
     const idMap = {};
     const remaining = members.filter(m => Number(m.id) !== Number(id));
@@ -1071,9 +1137,9 @@ function confirmDeleteMember(id, name) {
       }
     } catch(e) {}
 
-    // 4. Sincronizar baja en Google Drive
+    // 4. Sincronizar baja en Google Drive (se respalda automáticamente en 12. Inactivos_Papelera)
     try {
-      const payload = { action: "delete_member", id: Number(id), name: name };
+      const payload = { action: "delete_member", id: Number(id), name: name, reason: "Retirado por inasistencia" };
       fetch("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1090,8 +1156,143 @@ function confirmDeleteMember(id, name) {
 
     // 5. Refrescar interfaz
     renderApp();
-    alert(`✅ "${name}" ha sido eliminado(a) con éxito de la base de datos y de Google Drive.`);
+    alert(`✅ "${name}" fue retirado(a) del padrón activo.\n\nSi regresa en algún momento, puedes reintegrarlo(a) con 1 toque desde el botón "♻️ Recuperar".`);
   }
+}
+
+function openRecoverMembersModal() {
+  const modal = document.getElementById("recoverMembersModal");
+  const searchInp = document.getElementById("recoverSearchInput");
+  if (searchInp) searchInp.value = "";
+  renderRecoverMembersList();
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeRecoverMembersModal() {
+  const modal = document.getElementById("recoverMembersModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function renderRecoverMembersList() {
+  const container = document.getElementById("recoverMembersList");
+  if (!container) return;
+  const q = normalizeText(document.getElementById("recoverSearchInput")?.value || "");
+  const filtered = (inactivosMembers || []).filter(item => {
+    if (!q) return true;
+    const hay = normalizeText(`${item.nombre} ${item.telefono || ""} ${item.grupo || ""}`);
+    return hay.includes(q);
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-8 px-4 text-gray-500 text-sm">
+        <p class="text-2xl mb-1">♻️</p>
+        <p class="font-bold text-gray-700">${inactivosMembers.length === 0 ? "No hay personas retiradas aún" : "No se encontraron coincidencias"}</p>
+        <p class="text-xs mt-1">${inactivosMembers.length === 0 ? "Cuando retires a alguien del padrón activo, aparecerá aquí para poder recuperarlo(a) cuando regrese." : "Prueba con otro nombre o apellido."}</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const safeName = String(item.nombre || "").replace(/'/g, "\\'");
+    const details = [
+      item.grupo ? item.grupo : null,
+      item.telefono ? `📞 ${item.telefono}` : null,
+      item.fecha_nacimiento ? `🎂 ${item.fecha_nacimiento}` : null,
+      item.fecha_baja ? `Retirado: ${item.fecha_baja}` : null
+    ].filter(Boolean).join(" · ");
+    return `
+      <div class="bg-white rounded-2xl p-3 border border-emerald-200 shadow-sm flex items-center justify-between gap-2.5">
+        <div class="min-w-0 flex-1">
+          <p class="font-black text-sm text-vr-blue truncate">${item.nombre}</p>
+          <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">${details || "Sin datos adicionales"}</p>
+        </div>
+        <button type="button" onclick="restoreInactivoMember('${safeName}')" class="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs rounded-xl shadow-sm tap-effect flex-shrink-0">
+          ♻️ Recuperar
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+function restoreInactivoMember(memberName) {
+  const normTarget = normalizeText(memberName);
+  const idx = inactivosMembers.findIndex(item => normalizeText(item.nombre) === normTarget);
+  if (idx === -1) return;
+
+  const item = inactivosMembers[idx];
+  const markPresent = !!document.getElementById("recoverMarkPresentCheck")?.checked;
+
+  // 1. Retirar de la lista de inactivos
+  inactivosMembers.splice(idx, 1);
+  saveInactivosLocal();
+
+  // 2. Reinsertar en el padrón activo si no existe ya
+  let restoredMember = members.find(m => normalizeText(m.nombre) === normTarget);
+  if (!restoredMember) {
+    const nextId = members.length > 0 ? Math.max(...members.map(m => Number(m.id) || 0)) + 1 : 1;
+    restoredMember = {
+      id: nextId,
+      nombre: String(item.nombre || "").trim().toUpperCase(),
+      genero: item.genero || "",
+      fecha_nacimiento: item.fecha_nacimiento || "",
+      edad: item.edad !== undefined ? item.edad : "",
+      grupo: item.grupo || "Adultos (26 a 55)",
+      telefono: item.telefono || "",
+      direccion: item.direccion || "",
+      municipio: item.municipio || "",
+      estado_civil: item.estado_civil || "",
+      horario: item.horario || ""
+    };
+    members.push(restoredMember);
+    saveMembers();
+  }
+
+  // 3. Marcar presente en el domingo actual si el usuario lo dejó activado
+  let year = 2026;
+  let monthDay = "";
+  if (currentSundayId) {
+    const parts = currentSundayId.split("-");
+    year = parseInt(parts[0], 10) || 2026;
+    const mo = parseInt(parts[1], 10) || 1;
+    const dy = parseInt(parts[2], 10) || 1;
+    const monthsEsp = ["", "Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    monthDay = (dy < 10 ? "0" + dy : dy) + "-" + monthsEsp[mo];
+    if (markPresent) {
+      if (!attendance[currentSundayId]) attendance[currentSundayId] = {};
+      attendance[currentSundayId][restoredMember.id] = true;
+      saveAttendance();
+    }
+  }
+
+  // 4. Sincronizar recuperación con Google Drive
+  try {
+    const payload = {
+      action: "restore_member",
+      member: restoredMember,
+      markPresent: markPresent,
+      year: year,
+      monthDay: monthDay
+    };
+    fetch("/api/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(() => {
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      });
+    });
+  } catch (e) {}
+
+  // 5. Refrescar interfaz
+  renderRecoverMembersList();
+  renderApp();
+  alert(`✅ ¡"${restoredMember.nombre}" ha sido recuperado(a) al padrón activo!${markPresent ? "\n\nTambién quedó marcado(a) como PRESENTE en el domingo actual." : ""}`);
 }
 
 // =============================================================================
