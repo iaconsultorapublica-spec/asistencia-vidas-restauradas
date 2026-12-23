@@ -123,6 +123,9 @@ async function manualSyncFromCloud() {
         if (Array.isArray(data.inactivos)) {
           applyCloudInactivos(data.inactivos);
         }
+        if (typeof applyCloudV7Data === "function") {
+          applyCloudV7Data(data);
+        }
         saveMembers();
         renderApp();
         if (typeof onCloudDataUpdated === "function") onCloudDataUpdated();
@@ -381,6 +384,9 @@ async function syncMembersFromCloud() {
       }
       if (Array.isArray(data.inactivos)) {
         applyCloudInactivos(data.inactivos);
+      }
+      if (typeof applyCloudV7Data === "function") {
+        applyCloudV7Data(data);
       }
       saveMembers();
       renderApp();

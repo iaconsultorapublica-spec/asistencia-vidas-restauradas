@@ -90,8 +90,9 @@ function applyCloudEventos(list) {
 function onCloudDataUpdated() {
   const statusEl = document.getElementById("portalSyncStatus");
   if (statusEl) {
-    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v6.4</span>`;
+    statusEl.innerHTML = `<span>✅</span><span>Drive sincronizado · ${members.length} miembros · ${consolidacionRecords.length} consol. · ${eventosRecords.length} eventos · v7.0</span>`;
   }
+  if (typeof refreshV7UI === "function") refreshV7UI();
   if (currentRole === "consolidacion") {
     renderConsolidacion();
     renderIntegracion();
@@ -161,6 +162,9 @@ function enterRole(role) {
       syncMembersFromCloud();
     }
   }
+  if (typeof renderMinistryTasksBanner === "function") {
+    renderMinistryTasksBanner(role);
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -168,7 +172,10 @@ function showRolePortal() {
   currentRole = null;
   document.getElementById("appShell").classList.add("hidden");
   document.getElementById("appShell").classList.remove("flex");
+  const cover = document.getElementById("verseCoverScreen");
+  if (cover) cover.classList.add("hidden");
   document.getElementById("rolePortal").classList.remove("hidden");
+  if (typeof updatePortalAccessUI === "function") updatePortalAccessUI();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -506,6 +513,7 @@ function renderConsolidacion() {
           <div class="flex flex-col space-y-1.5 flex-shrink-0 items-end">
             ${waBtn}
             <button onclick="openEditConsolidacionModal(${r.id})" class="tap-effect px-2.5 py-1.5 rounded-xl bg-vr-blue/10 hover:bg-vr-blue/20 text-vr-blue font-black text-[11px]">✏️ Seguimiento</button>
+            ${!s.includes("CIERRE") ? `<button onclick="closeConsolidacionTracking(${r.id})" class="tap-effect px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-black text-[11px]">🔒 Cerrar</button>` : ""}
           </div>
         </div>
         ${r.peticion_oracion && r.peticion_oracion !== "N/A" && r.peticion_oracion !== "NINGUNA" ? `<div class="bg-[#F6E9E9]/80 border border-vr-vino/20 rounded-xl px-2.5 py-1.5 text-xs text-[#4A1E1E]"><strong class="font-black">🙏 Oración:</strong> ${r.peticion_oracion}</div>` : ""}
@@ -778,6 +786,10 @@ function backToPastorHome() {
   document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
   document.getElementById("pastorDetailGoticas").classList.add("hidden");
   document.getElementById("pastorDetailEventos").classList.add("hidden");
+  const detTareas = document.getElementById("pastorDetailTareas");
+  if (detTareas) detTareas.classList.add("hidden");
+  const detAseo = document.getElementById("pastorDetailAseo");
+  if (detAseo) detAseo.classList.add("hidden");
   renderPastorHomeCards();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -789,6 +801,10 @@ function openPastorMinistry(ministry) {
   document.getElementById("pastorDetailConsolidacion").classList.add("hidden");
   document.getElementById("pastorDetailGoticas").classList.add("hidden");
   document.getElementById("pastorDetailEventos").classList.add("hidden");
+  const detTareas = document.getElementById("pastorDetailTareas");
+  if (detTareas) detTareas.classList.add("hidden");
+  const detAseo = document.getElementById("pastorDetailAseo");
+  if (detAseo) detAseo.classList.add("hidden");
   if (ministry === "servicio") {
     document.getElementById("pastorDetailServicio").classList.remove("hidden");
     renderPastorServicio();
@@ -801,16 +817,25 @@ function openPastorMinistry(ministry) {
   } else if (ministry === "eventos") {
     document.getElementById("pastorDetailEventos").classList.remove("hidden");
     renderPastorEventos();
+  } else if (ministry === "tareas" && detTareas) {
+    detTareas.classList.remove("hidden");
+    if (typeof renderPastorTareas === "function") renderPastorTareas();
+  } else if (ministry === "aseo" && detAseo) {
+    detAseo.classList.remove("hidden");
+    if (typeof renderPastorAseoModule === "function") renderPastorAseoModule();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderPastorDashboard() {
   renderPastorHomeCards();
+  if (typeof updatePastorV7HomeCards === "function") updatePastorV7HomeCards();
   if (currentPastorView === "servicio") renderPastorServicio();
   else if (currentPastorView === "consolidacion") renderPastorConsolidacion();
   else if (currentPastorView === "goticas") renderPastorGoticas();
   else if (currentPastorView === "eventos") renderPastorEventos();
+  else if (currentPastorView === "tareas" && typeof renderPastorTareas === "function") renderPastorTareas();
+  else if (currentPastorView === "aseo" && typeof renderPastorAseoModule === "function") renderPastorAseoModule();
 }
 
 function renderPastorHomeCards() {
@@ -1895,24 +1920,33 @@ function switchGoticasTab(tab) {
   const subInv = document.getElementById("gotSubInventario");
   const subEnt = document.getElementById("gotSubEntradas");
   const subSal = document.getElementById("gotSubSalidas");
+  const subAseo = document.getElementById("gotSubAseo");
   const btnInv = document.getElementById("tabGotInventario");
   const btnEnt = document.getElementById("tabGotEntradas");
   const btnSal = document.getElementById("tabGotSalidas");
+  const btnAseo = document.getElementById("tabGotAseo");
 
   if (subInv) subInv.classList.toggle("hidden", tab !== "inventario");
   if (subEnt) subEnt.classList.toggle("hidden", tab !== "entradas");
   if (subSal) subSal.classList.toggle("hidden", tab !== "salidas");
+  if (subAseo) subAseo.classList.toggle("hidden", tab !== "aseo");
 
-  const activeInv = "py-2 px-2 rounded-xl text-xs font-black bg-vr-blue text-white shadow transition tap-effect";
-  const activeEnt = "py-2 px-2 rounded-xl text-xs font-black bg-emerald-700 text-white shadow transition tap-effect";
-  const activeSal = "py-2 px-2 rounded-xl text-xs font-black bg-sky-700 text-white shadow transition tap-effect";
-  const inactive = "py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect";
+  const activeInv = "py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black bg-vr-blue text-white shadow transition tap-effect";
+  const activeEnt = "py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black bg-emerald-700 text-white shadow transition tap-effect";
+  const activeSal = "py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black bg-sky-700 text-white shadow transition tap-effect";
+  const activeAseo = "py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black bg-teal-700 text-white shadow transition tap-effect";
+  const inactive = "py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect";
 
   if (btnInv) btnInv.className = tab === "inventario" ? activeInv : inactive;
   if (btnEnt) btnEnt.className = tab === "entradas" ? activeEnt : inactive;
   if (btnSal) btnSal.className = tab === "salidas" ? activeSal : inactive;
+  if (btnAseo) btnAseo.className = tab === "aseo" ? activeAseo : inactive;
 
-  renderGoticas();
+  if (tab === "aseo" && typeof renderGoticasAseoSolicitudes === "function") {
+    renderGoticasAseoSolicitudes();
+  } else {
+    renderGoticas();
+  }
 }
 
 function renderGoticasEntradaChecklist() {
@@ -2482,22 +2516,33 @@ function renderPastorGoticas() {
 
   const tableEl = document.getElementById("pastorGoticasTable");
   if (rows.length === 0) {
-    tableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay entregas registradas en este periodo.</p>`;
+    tableEl.innerHTML = `<p class="text-gray-500 text-center py-4">No hay entregas de mercados registradas en este periodo.</p>`;
   } else {
     const sorted = [...rows].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
     tableEl.innerHTML = sorted.map(r => {
       const safeName = String(r.beneficiario || "").replace(/'/g, "\\'");
+      const tipoBadge = r.tipo_beneficiario === "MIEMBRO"
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-100 text-emerald-800">MIEMBRO</span>`
+        : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-800">EXTERNO</span>`;
       return `
-        <div class="p-3 rounded-xl bg-sky-50/50 border border-sky-200 space-y-1">
-          <div class="flex justify-between items-center font-black">
-            <button onclick="openPersonProfile('${safeName}')" class="text-vr-blue hover:underline text-left">${r.beneficiario}</button>
-            <span class="text-[10px] text-sky-800">📅 ${r.fecha} · 🧺 −${r.cant_items} art.</span>
+        <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+          <div class="flex justify-between items-start gap-2 font-black">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] text-sky-700 uppercase">👤 Entregado a:</span>
+              <button onclick="openPersonProfile('${safeName}')" class="text-vr-blue hover:underline text-left font-black">${r.beneficiario || "SIN NOMBRE"}</button>
+              ${tipoBadge}
+            </div>
+            <span class="text-[10px] text-sky-800 flex-shrink-0">📅 ${r.fecha} · 🧺 ${r.cant_items} art.</span>
           </div>
-          <p class="text-gray-700"><strong>Canasta:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
+          <p class="text-gray-700"><strong>Canasta entregada:</strong> ${[r.elementos, r.otros_elementos].filter(Boolean).join(" · ")}</p>
           ${r.observaciones ? `<p class="text-gray-500"><strong>Nota:</strong> ${r.observaciones}</p>` : ""}
         </div>
       `;
     }).join("");
+  }
+
+  if (typeof renderPastorGoticasAseoPreview === "function") {
+    renderPastorGoticasAseoPreview();
   }
 }
 

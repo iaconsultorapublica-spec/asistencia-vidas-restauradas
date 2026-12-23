@@ -50,96 +50,143 @@
 <body class="bg-vr-beige text-gray-900 antialiased min-h-screen flex flex-col">
 
   <!-- ========================================================================= -->
-  <!-- PANTALLA DE INGRESO POR ROL (SIN CLAVES, 1 TOQUE)                         -->
+  <!-- PORTADA INICIAL: VERSÍCULO MATEO 20:26 (TLA)                              -->
   <!-- ========================================================================= -->
-  <div id="rolePortal" class="min-h-screen bg-gradient-to-b from-vr-blue via-[#10244a] to-[#0b1936] text-white flex flex-col items-center justify-center px-5 py-8">
-    <div class="w-full max-w-md space-y-6">
+  <div id="verseCoverScreen" class="min-h-screen bg-gradient-to-b from-vr-blue via-[#10244a] to-[#081329] text-white flex flex-col items-center justify-center px-5 py-10">
+    <div class="w-full max-w-md space-y-6 text-center">
+      <div class="space-y-2">
+        <img src="logo_blanco.png" alt="Vidas Restauradas - Iglesia Cristiana Sede Tabio" class="h-24 sm:h-28 mx-auto object-contain filter drop-shadow-xl">
+        <p class="text-xs font-bold tracking-[0.22em] uppercase text-amber-300">Iglesia Cristiana · Sede Tabio</p>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Plataforma Ministerial</h1>
+      </div>
+
+      <!-- Tarjeta Interactiva del Versículo -->
+      <button type="button" onclick="openPortalFromVerse()" class="w-full text-left tap-effect group bg-white/10 hover:bg-white/15 active:bg-white/20 backdrop-blur-md border-2 border-amber-300/60 hover:border-amber-300 rounded-3xl p-6 sm:p-7 shadow-2xl transition space-y-4 cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[11px] font-black uppercase tracking-wider">📖 San Mateo 20:26 · TLA</span>
+          <span class="text-amber-300 text-lg group-hover:translate-x-1 transition">→</span>
+        </div>
+        <p class="text-lg sm:text-xl font-bold leading-relaxed text-white italic">
+          “Pero entre ustedes no debe ser así. Al contrario, si alguno de ustedes quiere ser importante, tendrá que servir a los demás.”
+        </p>
+        <div class="pt-2 border-t border-white/15 flex items-center justify-between text-xs font-black text-amber-200">
+          <span>Traducción en Lenguaje Actual</span>
+          <span class="px-3 py-1.5 rounded-xl bg-vr-orange text-white shadow group-hover:bg-orange-600 transition">Ingresar →</span>
+        </div>
+      </button>
+
+      <p class="text-[11px] text-blue-200/75 font-medium">Toca sobre el versículo para acceder a los ministerios</p>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PANTALLA DE INGRESO POR ROL (CON CLAVE DE ACCESO POR MINISTERIO)          -->
+  <!-- ========================================================================= -->
+  <div id="rolePortal" class="hidden min-h-screen bg-gradient-to-b from-vr-blue via-[#10244a] to-[#0b1936] text-white flex flex-col items-center justify-center px-5 py-8">
+    <div class="w-full max-w-md space-y-5">
       <!-- Logo y Cabecera -->
       <div class="text-center space-y-2">
-        <img src="logo_blanco.png" alt="Vidas Restauradas - Iglesia Cristiana Sede Tabio" class="h-20 sm:h-24 mx-auto object-contain filter drop-shadow-lg">
+        <img src="logo_blanco.png" alt="Vidas Restauradas - Iglesia Cristiana Sede Tabio" class="h-18 sm:h-20 mx-auto object-contain filter drop-shadow-lg">
         <p class="text-xs font-bold tracking-widest uppercase text-amber-300">Iglesia Cristiana · Sede Tabio</p>
         <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Plataforma Ministerial</h1>
-        <p class="text-xs sm:text-sm text-blue-200">Selecciona tu rol para ingresar al panel correspondiente</p>
+        <p class="text-xs sm:text-sm text-blue-200">Selecciona tu ministerio e ingresa tu clave de acceso</p>
+      </div>
+
+      <!-- Barra de Sesión Activa -->
+      <div id="authSessionBar" class="hidden bg-white/10 border border-amber-300/50 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Sesión Autorizada</p>
+          <p id="authSessionLabel" class="font-black text-white truncate">—</p>
+        </div>
+        <button type="button" onclick="logoutAccessSession()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] tap-effect flex-shrink-0">🔑 Cambiar Clave</button>
       </div>
 
       <!-- Botones de Roles -->
-      <div class="space-y-3.5">
+      <div class="space-y-3">
         <!-- 1. SERVICIO -->
-        <button onclick="enterRole('servicio')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-emerald-400/50 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+        <button id="portalCardServicio" onclick="requestRoleAccess('servicio')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-emerald-400/50 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-3xl flex-shrink-0">
             📋
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center flex-wrap gap-1.5">
               <span class="text-lg font-black text-white">Ministerio de Servicio</span>
+              <span id="portalTaskBadgeServicio" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-orange text-white"></span>
             </div>
             <p class="text-xs text-blue-100 mt-0.5 leading-snug">Control de asistencia dominical, padrón y alertas de cumpleaños</p>
           </div>
-          <span class="text-emerald-300 font-black text-xl">→</span>
+          <span id="portalLockServicio" class="text-emerald-300 font-black text-xl">🔒</span>
         </button>
 
         <!-- 2. CONSOLIDACIÓN -->
-        <button onclick="enterRole('consolidacion')" class="w-full tap-effect text-left bg-vr-vino/45 hover:bg-vr-vino/60 active:bg-vr-vino/70 border-2 border-[#A6544D]/70 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+        <button id="portalCardConsolidacion" onclick="requestRoleAccess('consolidacion')" class="w-full tap-effect text-left bg-vr-vino/45 hover:bg-vr-vino/60 active:bg-vr-vino/70 border-2 border-[#A6544D]/70 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-vr-vino/60 border border-[#C26D65]/60 flex items-center justify-center text-3xl flex-shrink-0">
             🤝
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center flex-wrap gap-1.5">
               <span class="text-lg font-black text-white">Ministerio de Consolidación</span>
+              <span id="portalTaskBadgeConsolidacion" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-orange text-white"></span>
             </div>
-            <p class="text-xs text-rose-100 mt-0.5 leading-snug">Registro de personas nuevas, seguimiento, peticiones, visitas e integración</p>
+            <p class="text-xs text-rose-100 mt-0.5 leading-snug">Registro de personas nuevas, seguimiento, cierres, visitas e integración</p>
           </div>
-          <span class="text-rose-200 font-black text-xl">→</span>
+          <span id="portalLockConsolidacion" class="text-rose-200 font-black text-xl">🔒</span>
         </button>
 
         <!-- 3. GOTICAS DE AMOR -->
-        <button onclick="enterRole('goticas')" class="w-full tap-effect text-left bg-sky-500/20 hover:bg-sky-500/30 active:bg-sky-500/40 border-2 border-sky-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+        <button id="portalCardGoticas" onclick="requestRoleAccess('goticas')" class="w-full tap-effect text-left bg-sky-500/20 hover:bg-sky-500/30 active:bg-sky-500/40 border-2 border-sky-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-sky-500/30 border border-sky-300/60 flex items-center justify-center text-3xl flex-shrink-0">
             💧
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
-              <span class="text-lg font-black text-white">Goticas de Amor</span>
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span class="text-lg font-black text-white">Goticas de Amor y Aseo</span>
+              <span id="portalTaskBadgeGoticas" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-orange text-white"></span>
             </div>
-            <p class="text-xs text-sky-100 mt-0.5 leading-snug">Control de canastilla dominical (entradas), entregas de mercados e inventario disponible</p>
+            <p class="text-xs text-sky-100 mt-0.5 leading-snug">Canastilla dominical (g/ml), entregas de mercados, inventario y solicitudes de aseo</p>
           </div>
-          <span class="text-sky-300 font-black text-xl">→</span>
+          <span id="portalLockGoticas" class="text-sky-300 font-black text-xl">🔒</span>
         </button>
 
         <!-- 4. EVENTOS DE LA IGLESIA -->
-        <button onclick="enterRole('eventos')" class="w-full tap-effect text-left bg-indigo-500/20 hover:bg-indigo-500/30 active:bg-indigo-500/40 border-2 border-indigo-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+        <button id="portalCardEventos" onclick="requestRoleAccess('eventos')" class="w-full tap-effect text-left bg-indigo-500/20 hover:bg-indigo-500/30 active:bg-indigo-500/40 border-2 border-indigo-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-indigo-500/30 border border-indigo-300/60 flex items-center justify-center text-3xl flex-shrink-0">
             🎪
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center flex-wrap gap-1.5">
               <span class="text-lg font-black text-white">Eventos de la Iglesia</span>
+              <span id="portalTaskBadgeEventos" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-vr-orange text-white"></span>
             </div>
             <p class="text-xs text-indigo-100 mt-0.5 leading-snug">Asistencia en reuniones de mujeres, hombres, jóvenes, ayunos y eventos especiales</p>
           </div>
-          <span class="text-indigo-300 font-black text-xl">→</span>
+          <span id="portalLockEventos" class="text-indigo-300 font-black text-xl">🔒</span>
         </button>
 
         <!-- 5. PASTOR -->
-        <button onclick="enterRole('pastor')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-amber-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
+        <button id="portalCardPastor" onclick="requestRoleAccess('pastor')" class="w-full tap-effect text-left bg-white/10 hover:bg-white/15 active:bg-white/20 border-2 border-amber-400/60 rounded-2xl p-4 shadow-xl transition flex items-center space-x-4">
           <div class="w-14 h-14 rounded-2xl bg-amber-500/25 border border-amber-400/60 flex items-center justify-center text-3xl flex-shrink-0">
             📊
           </div>
           <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center flex-wrap gap-1.5">
               <span class="text-lg font-black text-white">Panel del Pastor</span>
+              <span id="portalTaskBadgePastor" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-vr-blue"></span>
             </div>
-            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Informes mensuales consolidados de Servicio y Consolidación, gráficas y agenda pastoral</p>
+            <p class="text-xs text-blue-100 mt-0.5 leading-snug">Informes, tareas a ministerios, agenda pastoral, solicitudes y turnos de aseo</p>
           </div>
-          <span class="text-amber-300 font-black text-xl">→</span>
+          <span id="portalLockPastor" class="text-amber-300 font-black text-xl">🔒</span>
         </button>
       </div>
 
       <!-- Estado de sincronización -->
-      <div class="text-center pt-2">
+      <div class="text-center pt-1 space-y-2">
         <span id="portalSyncStatus" class="inline-flex items-center space-x-1.5 text-[11px] font-semibold text-blue-200/80 bg-white/5 px-3 py-1 rounded-full border border-white/10">
-          <span>🔄</span><span>Conectando con Google Drive · v6.4</span>
+          <span>🔄</span><span>Conectando con Google Drive · v7.0</span>
         </span>
+        <div>
+          <button type="button" onclick="showVerseCover()" class="text-[11px] text-amber-200/80 hover:text-amber-200 underline">📖 Ver versículo Mateo 20:26</button>
+        </div>
       </div>
     </div>
   </div>
@@ -165,7 +212,7 @@
               <span id="birthdayHeaderBadge" class="hidden bg-vr-orange text-white text-[9px] font-black px-1 rounded-full leading-tight">0</span>
             </button>
             <button onclick="manualSyncFromCloud()" title="Sincronizar con Google Drive" class="text-[10px] bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold px-2 py-1 rounded-lg border border-emerald-500/40 tap-effect flex items-center space-x-0.5">
-              <span>🔄</span><span>v6.4</span>
+              <span>🔄</span><span>v7.0</span>
             </button>
           </div>
         </div>
@@ -199,6 +246,23 @@
         </div>
       </div>
     </header>
+
+    <!-- ALERTA GLOBAL DE TAREAS ASIGNADAS POR EL PASTOR AL MINISTERIO ACTUAL -->
+    <div id="ministryTasksBanner" class="hidden max-w-4xl mx-auto w-full px-4 pt-3">
+      <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 shadow-md space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <span class="text-xl">📌</span>
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-wider text-amber-800">Tareas Asignadas por el Pastor</p>
+              <h3 id="ministryTasksBannerTitle" class="text-xs sm:text-sm font-black text-vr-blue">Tienes tareas pendientes</h3>
+            </div>
+          </div>
+          <span id="ministryTasksBannerCount" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-vr-orange text-white">0</span>
+        </div>
+        <div id="ministryTasksBannerList" class="space-y-1.5"></div>
+      </div>
+    </div>
 
     <!-- ======================================================================= -->
     <!-- VISTA 1: MINISTERIO DE SERVICIO (ASISTENCIA + CUMPLEAÑOS)               -->
@@ -451,16 +515,19 @@
         </div>
       </div>
 
-      <!-- Sub-pestañas Goticas: Inventario / Recibidos / Entregas -->
-      <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm">
-        <button id="tabGotInventario" onclick="switchGoticasTab('inventario')" class="py-2 px-2 rounded-xl text-xs font-black bg-vr-blue text-white shadow transition tap-effect">
+      <!-- Sub-pestañas Goticas: Inventario / Recibidos / Entregas / Aseo Iglesia -->
+      <div class="grid grid-cols-4 gap-1 bg-white p-1.5 rounded-2xl border border-gray-200 shadow-sm">
+        <button id="tabGotInventario" onclick="switchGoticasTab('inventario')" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-black bg-vr-blue text-white shadow transition tap-effect">
           📦 Inventario
         </button>
-        <button id="tabGotEntradas" onclick="switchGoticasTab('entradas')" class="py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect">
+        <button id="tabGotEntradas" onclick="switchGoticasTab('entradas')" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect">
           📥 Recibidos
         </button>
-        <button id="tabGotSalidas" onclick="switchGoticasTab('salidas')" class="py-2 px-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect">
+        <button id="tabGotSalidas" onclick="switchGoticasTab('salidas')" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect">
           📤 Entregas
+        </button>
+        <button id="tabGotAseo" onclick="switchGoticasTab('aseo')" class="py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold text-gray-600 hover:bg-gray-100 transition tap-effect">
+          🧹 Aseo
         </button>
       </div>
 
@@ -505,16 +572,31 @@
       <div id="gotSubSalidas" class="hidden space-y-2.5">
         <div id="goticasListContainer" class="space-y-2.5"></div>
       </div>
+
+      <!-- SUB-VISTA D: SOLICITUDES DE ELEMENTOS DE ASEO DE LA IGLESIA -->
+      <div id="gotSubAseo" class="hidden space-y-2.5">
+        <div class="bg-teal-50 border border-teal-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-black text-teal-900">🧹 Mantenimiento y Aseo de la Iglesia</p>
+            <p class="text-[11px] text-teal-700">Solicita los insumos requeridos; el Pastor verá la solicitud para direccionar la entrega.</p>
+          </div>
+          <button type="button" onclick="openNewAseoSolicitudModal()" class="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs shadow tap-effect flex-shrink-0">🧹 + Solicitar</button>
+        </div>
+        <div id="goticasAseoSolicitudesList" class="space-y-2.5"></div>
+      </div>
     </main>
 
     <!-- BARRA INFERIOR DE GOTICAS DE AMOR -->
-    <div id="goticasBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-4 shadow-xl">
-      <div class="max-w-4xl mx-auto flex items-center space-x-2">
-        <button onclick="openNewGoticasEntradaModal()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
-          <span>📥 + Recibido (Entrada)</span>
+    <div id="goticasBottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-20 py-2.5 px-3 shadow-xl">
+      <div class="max-w-4xl mx-auto flex items-center space-x-1.5">
+        <button onclick="openNewGoticasEntradaModal()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3 px-2 rounded-2xl flex items-center justify-center space-x-1 text-[11px] sm:text-xs shadow-md tap-effect">
+          <span>📥 + Recibido</span>
         </button>
-        <button onclick="openNewGoticasModal()" class="flex-1 bg-sky-700 hover:bg-sky-800 text-white font-black py-3.5 px-3 rounded-2xl flex items-center justify-center space-x-1.5 text-xs sm:text-sm shadow-md tap-effect">
-          <span>📤 + Entrega (Salida)</span>
+        <button onclick="openNewGoticasModal()" class="flex-1 bg-sky-700 hover:bg-sky-800 text-white font-black py-3 px-2 rounded-2xl flex items-center justify-center space-x-1 text-[11px] sm:text-xs shadow-md tap-effect">
+          <span>📤 + Entrega</span>
+        </button>
+        <button onclick="openNewAseoSolicitudModal()" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-black py-3 px-2 rounded-2xl flex items-center justify-center space-x-1 text-[11px] sm:text-xs shadow-md tap-effect">
+          <span>🧹 + Aseo</span>
         </button>
       </div>
     </div>
@@ -823,6 +905,66 @@
               <span class="block w-full text-center py-2.5 rounded-xl bg-indigo-700 text-white font-black text-xs shadow">Ver Informe de Eventos →</span>
             </div>
           </div>
+
+          <!-- TARJETA TAREAS ASIGNADAS A MINISTERIOS -->
+          <div onclick="openPastorMinistry('tareas')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-amber-300 hover:border-amber-500 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-2xl">📌</div>
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-800">Gestión Pastoral</span>
+                    <h3 class="text-lg font-black text-vr-blue leading-tight">Tareas a Ministerios</h3>
+                  </div>
+                </div>
+                <span class="text-amber-600 font-black text-xl">→</span>
+              </div>
+              <p class="text-xs text-gray-600 mb-3">Asigna tareas con alertas inmediatas a Servicio, Consolidación, Goticas de Amor o Eventos y haz seguimiento.</p>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="bg-amber-50 rounded-xl p-2 border border-amber-200">
+                  <p class="text-[10px] font-bold text-amber-800 uppercase">Pendientes</p>
+                  <p id="cardTareasPend" class="text-xl font-black text-vr-orange">0</p>
+                </div>
+                <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
+                  <p class="text-[10px] font-bold text-emerald-700 uppercase">Completadas</p>
+                  <p id="cardTareasDone" class="text-xl font-black text-emerald-700">0</p>
+                </div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-2.5 rounded-xl bg-amber-600 text-white font-black text-xs shadow">Asignar y Ver Tareas →</span>
+            </div>
+          </div>
+
+          <!-- TARJETA ASEO DE LA IGLESIA (SOLICITUDES + TURNOS SEMANALES) -->
+          <div onclick="openPastorMinistry('aseo')" class="cursor-pointer tap-effect bg-white rounded-3xl p-5 border-2 border-teal-300 hover:border-teal-600 shadow-md hover:shadow-xl transition flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center space-x-3">
+                  <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center text-2xl">🧹</div>
+                  <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-teal-800">Mantenimiento Templo</span>
+                    <h3 class="text-lg font-black text-vr-blue leading-tight">Aseo: Insumos y Turnos</h3>
+                  </div>
+                </div>
+                <span class="text-teal-700 font-black text-xl">→</span>
+              </div>
+              <p class="text-xs text-gray-600 mb-3">Solicitudes de elementos de aseo de Servicio, equipos por ministerio y turnos semanales con aviso por WhatsApp.</p>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="bg-teal-50 rounded-xl p-2 border border-teal-200">
+                  <p class="text-[10px] font-bold text-teal-800 uppercase">Solicitudes Pend.</p>
+                  <p id="cardAseoSolPend" class="text-xl font-black text-vr-orange">0</p>
+                </div>
+                <div class="bg-blue-50 rounded-xl p-2 border border-blue-200">
+                  <p class="text-[10px] font-bold text-vr-blue uppercase">Turnos Progr.</p>
+                  <p id="cardAseoTurnos" class="text-xl font-black text-vr-blue">0</p>
+                </div>
+              </div>
+            </div>
+            <div class="pt-1">
+              <span class="block w-full text-center py-2.5 rounded-xl bg-teal-700 text-white font-black text-xs shadow">Gestionar Aseo y Turnos →</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1126,14 +1268,22 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800 mb-2">📥 Artículos Recibidos (Entradas)</h3>
-            <div id="pastorGoticasEntradasTable" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
-          </div>
-          <div class="bg-white rounded-2xl p-4 border border-sky-200 shadow-sm">
-            <h3 class="text-xs font-black uppercase tracking-wider text-sky-800 mb-2">📤 Mercados Entregados (Salidas)</h3>
+          <div class="bg-white rounded-2xl p-4 border-2 border-sky-300 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-sky-800 mb-2">📤 Mercados Entregados — ¿A quién se entregó?</h3>
             <div id="pastorGoticasTable" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
           </div>
+          <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800 mb-2">📥 Artículos Recibidos (Entradas / Donaciones)</h3>
+            <div id="pastorGoticasEntradasTable" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border-2 border-teal-300 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-black uppercase tracking-wider text-teal-800">🧹 Solicitudes de Elementos de Aseo (Mantenimiento Iglesia)</h3>
+            <button onclick="openPastorMinistry('aseo')" class="text-[11px] font-black text-teal-700 hover:underline">Gestionar todas →</button>
+          </div>
+          <div id="pastorGoticasAseoPreview" class="space-y-2 text-xs"></div>
         </div>
       </div>
 
@@ -1206,6 +1356,69 @@
         <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
           <h3 class="text-xs font-black uppercase tracking-wider text-indigo-800 mb-2">📋 Detalle de Eventos y Asistentes</h3>
           <div id="pastorEventosTable" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 3F. GESTIÓN PASTORAL: TAREAS A MINISTERIOS -->
+      <div id="pastorDetailTareas" class="hidden space-y-4">
+        <div class="bg-amber-700 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-amber-200">Dirección Pastoral</p>
+              <h2 class="text-lg font-black leading-tight">📌 Tareas Asignadas a Ministerios</h2>
+            </div>
+          </div>
+          <button onclick="openNewPastorTaskModal()" class="px-4 py-2.5 rounded-xl bg-white text-amber-900 font-black text-xs shadow tap-effect">📌 + Asignar Nueva Tarea</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl p-4 border-2 border-amber-300 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-800 mb-2">⏳ Tareas Pendientes (Con Alerta Activa)</h3>
+            <div id="pastorTareasPendList" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+            <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800 mb-2">✅ Tareas Completadas</h3>
+            <div id="pastorTareasDoneList" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3G. GESTIÓN PASTORAL: ASEO DE LA IGLESIA (SOLICITUDES + EQUIPOS + TURNOS) -->
+      <div id="pastorDetailAseo" class="hidden space-y-4">
+        <div class="bg-teal-800 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <button onclick="backToPastorHome()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-black tap-effect">← Volver</button>
+            <div>
+              <p class="text-[10px] uppercase font-bold text-teal-200">Mantenimiento del Templo</p>
+              <h2 class="text-lg font-black leading-tight">🧹 Aseo: Solicitudes y Turnos Semanales</h2>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="generateNext5WeeklyTurnos()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-vr-blue font-black text-xs shadow tap-effect">⚡ Generar 5 Semanas</button>
+            <button onclick="openNewTurnoAseoModal()" class="px-3 py-2 rounded-xl bg-white text-teal-900 font-black text-xs shadow tap-effect">📅 + Turno Manual</button>
+          </div>
+        </div>
+
+        <!-- 1. Solicitudes de Elementos de Aseo -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-teal-300 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-black uppercase tracking-wider text-teal-800">🧴 Solicitudes de Elementos de Aseo (Enviadas por Servicio)</h3>
+          <div id="pastorAseoSolicitudesList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 2. Equipos de Aseo por Ministerio -->
+        <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm space-y-2.5">
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-vr-blue">👥 Miembros Asignados por Ministerio (Para Notificación WhatsApp)</h3>
+            <p class="text-[11px] text-gray-500">Carga una vez los miembros de cada ministerio desde el padrón; quedarán listos para notificar en cada turno semanal.</p>
+          </div>
+          <div id="pastorAseoTeamsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+
+        <!-- 3. Calendario de Turnos Semanales -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-emerald-300 shadow-sm space-y-2.5">
+          <h3 class="text-xs font-black uppercase tracking-wider text-emerald-800">📅 Turnos Semanales de Aseo (1 Ministerio por Semana)</h3>
+          <div id="pastorTurnosAseoList" class="space-y-2.5 text-xs"></div>
         </div>
       </div>
 
@@ -1843,8 +2056,202 @@
     </div>
   </div>
 
+  <!-- ========================================================================= -->
+  <!-- MODAL: CLAVE DE ACCESO POR MINISTERIO                                     -->
+  <!-- ========================================================================= -->
+  <div id="accessCodeModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+      <div class="bg-vr-blue text-white px-5 py-4 flex items-center justify-between border-b-2 border-vr-orange">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-amber-300">Acceso Protegido</p>
+          <h2 id="accessModalTitle" class="text-base font-black">🔐 Ingresa tu Clave</h2>
+        </div>
+        <button type="button" onclick="closeAccessCodeModal()" class="p-1 text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <form id="formAccessCode" onsubmit="submitAccessCode(event)" class="p-5 space-y-3.5 text-sm">
+        <p id="accessModalHint" class="text-xs text-gray-600 leading-relaxed">Ingresa la clave asignada a tu ministerio (o la clave general del Pastor / Administrador).</p>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Clave de Acceso *</label>
+          <input type="password" id="accessCodeInput" required autocomplete="off" placeholder="Escribe tu clave..." class="w-full px-3.5 py-2.5 border-2 border-vr-blue/30 rounded-xl text-base font-bold tracking-wider focus:ring-2 focus:ring-vr-blue focus:outline-none">
+          <p id="accessCodeError" class="hidden text-xs font-bold text-red-600 mt-1.5"></p>
+        </div>
+        <div class="flex space-x-2 pt-1">
+          <button type="button" onclick="closeAccessCodeModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-blue hover:bg-blue-900 text-white rounded-xl font-black text-xs shadow-md tap-effect">🔓 Ingresar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ASIGNAR TAREA PASTORAL A UN MINISTERIO                             -->
+  <!-- ========================================================================= -->
+  <div id="newPastorTaskModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-vr-blue text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-vr-orange">
+        <div>
+          <h2 class="text-base font-black">📌 Asignar Tarea a Ministerio</h2>
+          <p class="text-[11px] text-amber-200">El ministerio recibirá una alerta inmediata al ingresar</p>
+        </div>
+        <button type="button" onclick="closeNewPastorTaskModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formNewPastorTask" onsubmit="saveNewPastorTask(event)" class="p-4 space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Ministerio Destino *</label>
+            <select id="ntMinisterio" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold text-xs">
+              <option value="SERVICIO">📋 SERVICIO</option>
+              <option value="CONSOLIDACIÓN">🤝 CONSOLIDACIÓN</option>
+              <option value="GOTICAS">💧 GOTICAS DE AMOR</option>
+              <option value="EVENTOS">🎪 EVENTOS</option>
+              <option value="TODOS">📣 TODOS LOS MINISTERIOS</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Prioridad</label>
+            <select id="ntPrioridad" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold text-xs">
+              <option value="NORMAL">Normal</option>
+              <option value="ALTA">🔴 Alta / Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Título de la Tarea *</label>
+          <input type="text" id="ntTitulo" required placeholder="Ej. Contactar familias nuevas de esta semana" class="w-full px-3 py-2 border-2 border-vr-blue/30 rounded-xl">
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Instrucciones / Detalle</label>
+          <textarea id="ntDetalle" rows="2" placeholder="Detalles adicionales o personas involucradas..." class="w-full px-3 py-2 border border-gray-300 rounded-xl"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📅 Fecha Límite</label>
+          <input type="date" id="ntFechaLimite" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewPastorTaskModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-vr-orange hover:bg-orange-600 text-white rounded-xl font-black text-xs shadow-md tap-effect">📌✓ Enviar Alerta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SOLICITAR ELEMENTOS DE ASEO (MANTENIMIENTO DE LA IGLESIA)          -->
+  <!-- ========================================================================= -->
+  <div id="newAseoSolicitudModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-teal-300">
+        <div>
+          <h2 class="text-base font-black">🧹 Solicitar Elementos de Aseo</h2>
+          <p class="text-[11px] text-teal-100">Se enviará al Panel del Pastor para direccionar la entrega</p>
+        </div>
+        <button type="button" onclick="closeNewAseoSolicitudModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formNewAseoSolicitud" onsubmit="saveNewAseoSolicitud(event)" class="p-4 space-y-3 text-sm overflow-y-auto flex-1">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Solicitante</label>
+            <input type="text" id="naSolicitante" value="MINISTERIO DE SERVICIO" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-bold">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Urgencia</label>
+            <select id="naUrgencia" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white text-xs font-bold">
+              <option value="NORMAL">Normal</option>
+              <option value="URGENTE">🔴 Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-black text-gray-700 uppercase">Selecciona Insumos de Aseo</label>
+            <span id="naSelectedCount" class="text-[11px] font-black text-teal-700">0 artículo(s)</span>
+          </div>
+          <div id="naChecklist" class="space-y-2"></div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Otros elementos (opcional)</label>
+          <input type="text" id="naOtros" placeholder="Ej. Cepillo de baño x2, Límpido 2000 ml" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs">
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Observaciones</label>
+          <input type="text" id="naObs" placeholder="Ej. Para aseo general del templo el sábado" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewAseoSolicitudModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-md tap-effect">🧹✓ Enviar Solicitud al Pastor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SELECCIONAR MIEMBROS DE EQUIPO DE ASEO POR MINISTERIO              -->
+  <!-- ========================================================================= -->
+  <div id="manageAseoTeamModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="bg-vr-blue text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-400">
+        <div>
+          <h2 id="matTitle" class="text-base font-black">👥 Equipo de Aseo</h2>
+          <p class="text-[11px] text-blue-200">Selecciona los miembros del padrón para notificarles por WhatsApp</p>
+        </div>
+        <button type="button" onclick="closeManageAseoTeamModal()" class="p-1 text-white/80 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="p-3.5 border-b border-gray-200 bg-gray-50 space-y-2">
+        <input type="text" id="matSearchInput" oninput="renderAseoTeamPickerList()" placeholder="Buscar miembro del padrón..." class="w-full px-3.5 py-2 bg-white border border-gray-300 rounded-xl text-sm">
+        <p id="matSelectedSummary" class="text-xs font-black text-vr-blue">0 seleccionados</p>
+      </div>
+      <div id="matMembersList" class="p-3.5 space-y-1.5 overflow-y-auto flex-1"></div>
+      <div class="p-3 border-t border-gray-200 bg-gray-50 flex space-x-2">
+        <button type="button" onclick="closeManageAseoTeamModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+        <button type="button" onclick="saveAseoTeamSelection()" class="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-black text-xs shadow tap-effect">💾 Guardar Equipo en Sheets</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: PROGRAMAR TURNO SEMANAL DE ASEO                                    -->
+  <!-- ========================================================================= -->
+  <div id="newTurnoAseoModal" class="fixed inset-0 bg-black/65 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-amber-300">
+        <div>
+          <h2 class="text-base font-black">📅 Programar Turno Semanal de Aseo</h2>
+          <p class="text-[11px] text-teal-100">Cada ministerio realiza el aseo una vez por semana</p>
+        </div>
+        <button type="button" onclick="closeNewTurnoAseoModal()" class="p-1 text-white/80 hover:text-white">✕</button>
+      </div>
+      <form id="formNewTurnoAseo" onsubmit="saveNewTurnoAseo(event)" class="p-4 space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">📅 Fecha del Aseo *</label>
+            <input type="date" id="ntaFecha" required class="w-full px-3 py-2 border-2 border-teal-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Ministerio *</label>
+            <select id="ntaMinisterio" class="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white font-bold text-xs">
+              <option value="NIÑOS">🧒 NIÑOS</option>
+              <option value="SERVICIO">📋 SERVICIO</option>
+              <option value="CONSOLIDACIÓN">🤝 CONSOLIDACIÓN</option>
+              <option value="ALABANZA">🎵 ALABANZA</option>
+              <option value="JÓVENES">🔥 JÓVENES</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-black text-gray-700 uppercase mb-1">Observaciones / Hora</label>
+          <input type="text" id="ntaObs" placeholder="Ej. Sábado 8:00 AM — Templo, baños y salones" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+        </div>
+        <div class="pt-2 flex space-x-2">
+          <button type="button" onclick="closeNewTurnoAseoModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl font-bold text-xs text-gray-600">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl font-black text-xs shadow-md tap-effect">📅✓ Guardar Turno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="members.js"></script>
-  <script src="app.js?v=6.4"></script>
-  <script src="modules.js?v=6.4"></script>
+  <script src="app.js?v=7.0"></script>
+  <script src="modules.js?v=7.0"></script>
+  <script src="v7_features.js?v=7.0"></script>
 </body>
 </html>
